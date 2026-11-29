@@ -399,7 +399,7 @@ watch(
         <div>
           <p class="text-xs font-semibold uppercase tracking-wide text-brand-700">SEDEDE CHUQUISACA</p>
           <h1 class="font-display text-xl font-bold text-slate-900">
-            {{ isDeportista ? 'Portal del Atleta & Trámites' : (titles[route.name] ?? 'Panel') }}
+            {{ isDeportista && route.name === 'dashboard' ? 'Portal del Atleta & Trámites' : (titles[route.name] ?? 'Panel') }}
           </h1>
         </div>
 
@@ -408,7 +408,7 @@ watch(
           <router-link
             to="/dashboard/manuales"
             class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 hover:text-brand-800 px-3 py-1.5 text-xs font-bold text-slate-700 transition shadow-2xs group"
-            title="Manuales de Usuario y Guías del Sistema (Registros y Reservas)"
+            title="Manuales de Usuario y Guías del Sistema"
           >
             <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-white font-extrabold text-xs shadow-xs group-hover:bg-brand-700 transition-colors">?</span>
             <span class="hidden sm:inline font-semibold">Manuales & Ayuda</span>

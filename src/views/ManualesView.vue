@@ -1,30 +1,118 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { AUTORES_CONTRIBUCION } from '../config/institucional'
+import {
+  COLOR_STYLES,
+  ETIQUETAS_ROL,
+  HOME_POR_ROL,
+  filtrarManuales,
+  obtenerTabPorDefecto,
+} from '../config/manualesCatalogo'
+import ManualDeportistas from '../components/manuales/ManualDeportistas.vue'
+import ManualClubes from '../components/manuales/ManualClubes.vue'
+import ManualAsociaciones from '../components/manuales/ManualAsociaciones.vue'
+import ManualTramites from '../components/manuales/ManualTramites.vue'
+import ManualCalendario from '../components/manuales/ManualCalendario.vue'
+import ManualEscenarios from '../components/manuales/ManualEscenarios.vue'
+import ManualMancomunidades from '../components/manuales/ManualMancomunidades.vue'
+import ManualEscuelas from '../components/manuales/ManualEscuelas.vue'
 import ManualPoa from '../components/manuales/ManualPoa.vue'
 import ManualFinanciero from '../components/manuales/ManualFinanciero.vue'
+import ManualInventario from '../components/manuales/ManualInventario.vue'
+import ManualAdministracion from '../components/manuales/ManualAdministracion.vue'
+
+const COMPONENTES_MANUALES = {
+  deportistas: ManualDeportistas,
+  clubes: ManualClubes,
+  asociaciones: ManualAsociaciones,
+  tramites: ManualTramites,
+  calendario: ManualCalendario,
+  escenarios: ManualEscenarios,
+  mancomunidades: ManualMancomunidades,
+  escuelas: ManualEscuelas,
+  poa: ManualPoa,
+  financiero: ManualFinanciero,
+  inventario: ManualInventario,
+  administracion: ManualAdministracion,
+}
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-// Pestaña activa: 'registro' | 'reservas' | 'poa' | 'financiero' | 'soporte'
+// Separación estricta: /manuales muestra solo las guías públicas y soporte,
+// incluso si el usuario tiene sesión activa; /dashboard/manuales muestra los de su rol.
+const esVistaPublica = computed(() => route.name === 'manuales-publico' || !auth.isAuthenticated)
+const rolActual = computed(() => auth.user?.role?.nombre ?? null)
+const etiquetaRol = computed(() => (rolActual.value ? (ETIQUETAS_ROL[rolActual.value] || rolActual.value) : 'Público General'))
+const rutaVolver = computed(() => {
+  if (!auth.isAuthenticated) return '/'
+  return HOME_POR_ROL[rolActual.value] || '/dashboard'
+})
+
+// Manuales filtrados con numeración consecutiva dinámica
+const manualesVisibles = computed(() =>
+  filtrarManuales({ esVistaPublica: esVistaPublica.value, rol: rolActual.value }).map((m, idx) => ({
+    ...m,
+    numero: idx + 1,
+  }))
+)
+
+const gruposSidebar = computed(() => {
+  const internos = manualesVisibles.value.filter((m) => m.categoria === 'interno')
+  const publicos = manualesVisibles.value.filter((m) => m.categoria === 'publico')
+  const soporte = manualesVisibles.value.filter((m) => m.categoria === 'soporte')
+
+  const lista = []
+  if (internos.length) {
+    lista.push({ id: 'interno', titulo: 'Módulos de tu perfil', items: internos })
+  }
+  if (publicos.length) {
+    lista.push({
+      id: 'publico',
+      titulo: esVistaPublica.value ? 'Guías de acceso público' : 'Guías públicas de referencia',
+      items: publicos,
+    })
+  }
+  if (soporte.length) {
+    lista.push({ id: 'soporte', titulo: esVistaPublica.value ? 'Soporte' : 'Mesa de ayuda', items: soporte })
+  }
+  return lista
+})
+
 const activeTab = ref('registro')
 
-// Las guías del POA y del Tarifario son internas: solo las ve quien entra a esos
-// módulos, con los mismos roles que el router exige para sus rutas.
-const puedeVer = (nombreRuta) => {
-  const rol = auth.user?.role?.nombre
-  return !!rol && (router.resolve({ name: nombreRuta }).meta.roles ?? []).includes(rol)
-}
-const veManualPoa = computed(() => puedeVer('dashboard-poa'))
-const veManualFinanciero = computed(() => puedeVer('dashboard-tarifario'))
-const numeroFinanciero = computed(() => (veManualPoa.value ? 4 : 3))
-const numeroSoporte = computed(() => 3 + Number(veManualPoa.value) + Number(veManualFinanciero.value))
+const manualActivo = computed(
+  () => manualesVisibles.value.find((m) => m.id === activeTab.value) || manualesVisibles.value[0]
+)
 
-// Simulador interactivo de tarifas de reserva
+const accionRapidaActiva = computed(() => {
+  if (!manualActivo.value?.accionRapida) return null
+  return manualActivo.value.accionRapida(esVistaPublica.value ? null : rolActual.value)
+})
+
+const componenteInternoActivo = computed(() => COMPONENTES_MANUALES[activeTab.value] || null)
+
+watch(
+  [() => route.query.tab, () => route.name, rolActual],
+  () => {
+    const queryTab = typeof route.query.tab === 'string' ? route.query.tab : ''
+    if (queryTab && manualesVisibles.value.some((m) => m.id === queryTab)) {
+      activeTab.value = queryTab
+    } else {
+      activeTab.value = obtenerTabPorDefecto({
+        esVistaPublica: esVistaPublica.value,
+        rol: rolActual.value,
+        manualesVisibles: manualesVisibles.value,
+      })
+    }
+  },
+  { immediate: true }
+)
+
+// Simulador interactivo de tarifas de reserva (Manual 2: Reservas)
 const simEscenario = ref('estadio_patria')
 const simTurno = ref('dia')
 const simTipoUsuario = ref('particular')
@@ -41,16 +129,10 @@ const tarifasBase = {
 
 const calculoSimulado = computed(() => {
   const esc = tarifasBase[simEscenario.value] || tarifasBase.estadio_patria
-  let tarifaHora = simTurno.value === 'noche' ? esc.baseNoche : esc.baseDia
-
-  // Descuento asociacionista / club
-  let descuento = 0
-  if (simTipoUsuario.value === 'club_asociacion') {
-    descuento = 0.30 // 30% descuento preferencial
-  }
-
-  const subtotal = (tarifaHora * simHoras.value) * (1 - descuento)
-  const recargoCessa = simTurno.value === 'noche' ? (esc.cessa * simHoras.value) : 0
+  const tarifaHora = simTurno.value === 'noche' ? esc.baseNoche : esc.baseDia
+  const descuento = simTipoUsuario.value === 'club_asociacion' ? 0.30 : 0
+  const subtotal = tarifaHora * simHoras.value * (1 - descuento)
+  const recargoCessa = simTurno.value === 'noche' ? esc.cessa * simHoras.value : 0
   const total = subtotal + recargoCessa
 
   return {
@@ -59,15 +141,6 @@ const calculoSimulado = computed(() => {
     recargoCessa: recargoCessa.toFixed(2),
     total: total.toFixed(2),
     tieneDescuento: descuento > 0,
-  }
-})
-
-onMounted(() => {
-  const visibles = ['registro', 'reservas', 'soporte']
-  if (veManualPoa.value) visibles.push('poa')
-  if (veManualFinanciero.value) visibles.push('financiero')
-  if (route.query.tab && visibles.includes(route.query.tab)) {
-    activeTab.value = route.query.tab
   }
 })
 
@@ -90,27 +163,53 @@ function imprimirManual() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-800">
-    <!-- Encabezado Institucional Limpio (Sin pestañas horizontales superiores) -->
-    <header class="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white shadow-md border-b border-brand-950/20">
+  <div :class="esVistaPublica ? 'min-h-screen bg-slate-50 text-slate-800' : 'text-slate-800'">
+    <!-- Encabezado Institucional Limpio -->
+    <header
+      class="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white shadow-md border-b border-brand-950/20"
+      :class="esVistaPublica ? '' : 'rounded-2xl'"
+    >
       <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div class="space-y-1.5">
-            <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-0.5 text-xs font-bold text-brand-100 backdrop-blur-xs">
-              <span>🏛️ SEDEDE CHUQUISACA</span>
-              <span>·</span>
-              <span>GUÍAS Y MANUALES OPERATIVOS</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-0.5 text-xs font-bold text-brand-100 backdrop-blur-xs">
+                <span>🏛️ SEDEDE CHUQUISACA</span>
+                <span>·</span>
+                <span>{{ esVistaPublica ? 'GUÍAS PÚBLICAS DEL SISTEMA' : 'MANUALES POR PERFIL DE USUARIO' }}</span>
+              </div>
+              <span
+                v-if="!esVistaPublica && auth.isAuthenticated"
+                class="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 px-3 py-0.5 text-xs font-bold text-amber-100"
+              >
+                <span>👤 {{ etiquetaRol }}</span>
+                <span>·</span>
+                <span>{{ manualesVisibles.length }} guías disponibles</span>
+              </span>
             </div>
             <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">
               Centro de Ayuda y Manuales del Sistema
             </h1>
             <p class="text-xs sm:text-sm text-brand-100 max-w-2xl leading-relaxed">
-              Guías operativas paso a paso para el registro de deportistas en el RUN, acreditación de clubes y reserva formal de escenarios deportivos departamentales.
+              <template v-if="esVistaPublica">
+                Guías operativas paso a paso para ciudadanos y deportistas: inscripción en el padrón RUN y reserva formal de escenarios deportivos departamentales.
+              </template>
+              <template v-else>
+                Documentación operativa diferenciada para tu rol institucional y los módulos habilitados en tu sesión.
+              </template>
             </p>
           </div>
 
           <!-- Acciones de Navegación Rápida -->
           <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <router-link
+              v-if="esVistaPublica && auth.isAuthenticated"
+              to="/dashboard/manuales"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 px-3.5 py-2 text-xs font-extrabold transition shadow-sm"
+            >
+              <span>🔐</span>
+              <span>Mis Manuales Internos</span>
+            </router-link>
             <button
               type="button"
               @click="imprimirManual"
@@ -121,11 +220,11 @@ function imprimirManual() {
               <span>Imprimir / Guardar PDF</span>
             </button>
             <router-link
-              :to="auth.user ? '/dashboard' : '/'"
+              :to="rutaVolver"
               class="inline-flex items-center gap-1.5 rounded-xl bg-white text-brand-900 hover:bg-brand-50 px-3.5 py-2 text-xs font-bold transition shadow-sm"
             >
               <span>➔</span>
-              <span>{{ auth.user ? 'Volver al Panel' : 'Volver al Inicio' }}</span>
+              <span>{{ auth.isAuthenticated ? 'Volver al Panel' : 'Volver al Inicio' }}</span>
             </router-link>
           </div>
         </div>
@@ -133,19 +232,20 @@ function imprimirManual() {
     </header>
 
     <!-- Contenedor Principal: Layout de 2 Columnas (Navbar Lateral Izquierda + Contenido) -->
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+    <div :class="esVistaPublica ? 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8' : 'py-8'">
       <div class="flex flex-col lg:flex-row gap-8 items-start">
-        
+
         <!-- ============================================================= -->
         <!-- NAVBAR LATERAL IZQUIERDA: NAVEGADOR DE MANUALES               -->
         <!-- ============================================================= -->
-        <aside class="w-full lg:w-80 shrink-0 sticky top-4 z-10 space-y-4">
-          <!-- Tarjeta de Menú Principal -->
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4">
+        <aside class="w-full lg:w-80 shrink-0 lg:sticky lg:top-4 z-10 space-y-4">
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm space-y-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
             <!-- Encabezado del Navegador Lateral -->
             <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
               <div>
-                <p class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">ÍNDICE DE GUÍAS</p>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700">
+                  {{ esVistaPublica ? 'ÍNDICE PÚBLICO' : 'ÍNDICE DE TU PERFIL' }}
+                </p>
                 <h3 class="font-display text-sm font-bold text-slate-900">Manuales de Usuario</h3>
               </div>
               <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-700 text-xs font-bold shadow-2xs">
@@ -153,243 +253,71 @@ function imprimirManual() {
               </span>
             </div>
 
-            <!-- Lista Vertical de Pestañas con Diseño Nítido -->
-            <nav class="space-y-2.5">
-              <!-- Botón 1: Manual de Registro -->
-              <div>
-                <button
-                  type="button"
-                  @click="setTab('registro')"
-                  class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
-                  :class="activeTab === 'registro' 
-                    ? 'bg-blue-50/90 border-blue-400 text-blue-950 shadow-xs ring-1 ring-blue-300' 
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
-                >
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
-                    :class="activeTab === 'registro' ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'">
-                    📝
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <p class="text-xs font-bold truncate" :class="activeTab === 'registro' ? 'text-blue-950' : 'text-slate-900'">
-                        1. Registro y RUN
+            <!-- Grupos Dinámicos de Manuales -->
+            <nav class="space-y-4">
+              <div v-for="grupo in gruposSidebar" :key="grupo.id" class="space-y-2">
+                <p class="px-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  {{ grupo.titulo }}
+                </p>
+
+                <div v-for="item in grupo.items" :key="item.id">
+                  <button
+                    type="button"
+                    @click="setTab(item.id)"
+                    class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
+                    :class="activeTab === item.id
+                      ? COLOR_STYLES[item.color].btnActive
+                      : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
+                  >
+                    <span
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
+                      :class="activeTab === item.id ? COLOR_STYLES[item.color].iconActive : 'bg-slate-100 text-slate-600'"
+                    >
+                      {{ item.icono }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-1">
+                        <p
+                          class="text-xs font-bold truncate"
+                          :class="activeTab === item.id ? COLOR_STYLES[item.color].titleActive : 'text-slate-900'"
+                        >
+                          {{ item.numero }}. {{ item.titulo }}
+                        </p>
+                        <span
+                          class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider shrink-0"
+                          :class="activeTab === item.id ? COLOR_STYLES[item.color].badgeActive : 'bg-slate-100 text-slate-500'"
+                        >
+                          {{ item.badge }}
+                        </span>
+                      </div>
+                      <p
+                        class="text-[11px] leading-snug mt-0.5"
+                        :class="activeTab === item.id ? COLOR_STYLES[item.color].descActive : 'text-slate-500'"
+                      >
+                        {{ item.descripcion }}
                       </p>
-                      <span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
-                        :class="activeTab === 'registro' ? 'bg-blue-200 text-blue-900' : 'bg-slate-100 text-slate-500'">
-                        Atletas
-                      </span>
                     </div>
-                    <p class="text-[11px] leading-snug mt-0.5"
-                      :class="activeTab === 'registro' ? 'text-blue-800' : 'text-slate-500'">
-                      Padrón único, tutela legal de menores y aprobación Club/Asociación.
-                    </p>
+                  </button>
+
+                  <!-- Sub-enlaces de Sección Rápida (Solo para la guía activa) -->
+                  <div
+                    v-if="activeTab === item.id && item.anclas?.length"
+                    class="mt-2 ml-4 pl-3 border-l-2 space-y-1.5 text-[11px]"
+                    :class="COLOR_STYLES[item.color].subBorder"
+                  >
+                    <button
+                      v-for="ancla in item.anclas"
+                      :key="ancla.id"
+                      type="button"
+                      @click="scrollToSection(ancla.id)"
+                      class="block w-full text-left transition"
+                      :class="ancla.destacado
+                        ? 'text-amber-800 font-bold hover:text-amber-900'
+                        : `text-slate-600 font-medium ${COLOR_STYLES[item.color].subHover}`"
+                    >
+                      • {{ ancla.label }}
+                    </button>
                   </div>
-                </button>
-
-                <!-- Sub-enlaces de Sección Rápida (Solo cuando Registro está activo) -->
-                <div v-if="activeTab === 'registro'" class="mt-2 ml-4 pl-3 border-l-2 border-blue-300 space-y-1.5 text-[11px]">
-                  <button @click="scrollToSection('registro-resumen')" class="block w-full text-left text-slate-600 hover:text-blue-700 transition font-medium">
-                    • Resumen y Padrón RUN
-                  </button>
-                  <button @click="scrollToSection('registro-flujograma')" class="block w-full text-left text-slate-600 hover:text-blue-700 transition font-medium">
-                    • Flujograma (2 Fases)
-                  </button>
-                  <button @click="scrollToSection('registro-pasos')" class="block w-full text-left text-slate-600 hover:text-blue-700 transition font-medium">
-                    • Instrucciones Paso a Paso
-                  </button>
-                  <button @click="scrollToSection('registro-menores')" class="block w-full text-left text-amber-800 font-bold hover:text-amber-900 transition">
-                    • Menores de Edad & Tutor Legal
-                  </button>
-                  <button @click="scrollToSection('registro-faq')" class="block w-full text-left text-slate-600 hover:text-blue-700 transition font-medium">
-                    • Preguntas Frecuentes (FAQ)
-                  </button>
-                </div>
-              </div>
-
-              <!-- Botón 2: Manual de Reservas -->
-              <div>
-                <button
-                  type="button"
-                  @click="setTab('reservas')"
-                  class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
-                  :class="activeTab === 'reservas' 
-                    ? 'bg-emerald-50/90 border-emerald-400 text-emerald-950 shadow-xs ring-1 ring-emerald-300' 
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
-                >
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
-                    :class="activeTab === 'reservas' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600'">
-                    🏟️
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <p class="text-xs font-bold truncate" :class="activeTab === 'reservas' ? 'text-emerald-950' : 'text-slate-900'">
-                        2. Reserva de Escenarios
-                      </p>
-                      <span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
-                        :class="activeTab === 'reservas' ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-100 text-slate-500'">
-                        RAG 011
-                      </span>
-                    </div>
-                    <p class="text-[11px] leading-snug mt-0.5"
-                      :class="activeTab === 'reservas' ? 'text-emerald-800' : 'text-slate-500'">
-                      Estadio Patria, coliseos, cálculo nocturno CESSA y boletas.
-                    </p>
-                  </div>
-                </button>
-
-                <!-- Sub-enlaces de Sección Rápida (Solo cuando Reservas está activo) -->
-                <div v-if="activeTab === 'reservas'" class="mt-2 ml-4 pl-3 border-l-2 border-emerald-300 space-y-1.5 text-[11px]">
-                  <button @click="scrollToSection('reservas-resumen')" class="block w-full text-left text-slate-600 hover:text-emerald-700 transition font-medium">
-                    • Resolución RAG 011/2024
-                  </button>
-                  <button @click="scrollToSection('reservas-catalogo')" class="block w-full text-left text-slate-600 hover:text-emerald-700 transition font-medium">
-                    • Catálogo de Escenarios
-                  </button>
-                  <button @click="scrollToSection('reservas-pasos')" class="block w-full text-left text-slate-600 hover:text-emerald-700 transition font-medium">
-                    • Procedimiento de Reserva
-                  </button>
-                  <button @click="scrollToSection('reservas-simulador')" class="block w-full text-left text-emerald-800 font-bold hover:text-emerald-900 transition">
-                    • Simulador de Tarifas en Vivo
-                  </button>
-                </div>
-              </div>
-
-              <!-- Guía interna: Interno (solo roles con acceso al módulo) -->
-              <div v-if="veManualPoa">
-                <button
-                  type="button"
-                  @click="setTab('poa')"
-                  class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
-                  :class="activeTab === 'poa'
-                    ? 'bg-indigo-50/90 border-indigo-400 text-indigo-950 shadow-xs ring-1 ring-indigo-300'
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
-                >
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
-                    :class="activeTab === 'poa' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'">
-                    📊
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <p class="text-xs font-bold truncate" :class="activeTab === 'poa' ? 'text-indigo-950' : 'text-slate-900'">
-                        3. Plan Operativo Anual
-                      </p>
-                      <span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
-                        :class="activeTab === 'poa' ? 'bg-indigo-200 text-indigo-900' : 'bg-slate-100 text-slate-500'">
-                        Interno
-                      </span>
-                    </div>
-                    <p class="text-[11px] leading-snug mt-0.5"
-                      :class="activeTab === 'poa' ? 'text-indigo-800' : 'text-slate-500'">
-                      Formular, aprobar y dar seguimiento al POA con semáforo.
-                    </p>
-                  </div>
-                </button>
-
-                <div v-if="activeTab === 'poa'" class="mt-2 ml-4 pl-3 border-l-2 border-indigo-300 space-y-1.5 text-[11px]">
-                  <button @click="scrollToSection('poa-resumen')" class="block w-full text-left text-slate-600 hover:text-indigo-700 transition font-medium">
-                    • Resumen y Estructura
-                  </button>
-                  <button @click="scrollToSection('poa-flujo')" class="block w-full text-left text-slate-600 hover:text-indigo-700 transition font-medium">
-                    • Flujo y Estados del Plan
-                  </button>
-                  <button @click="scrollToSection('poa-pasos')" class="block w-full text-left text-slate-600 hover:text-indigo-700 transition font-medium">
-                    • Instrucciones Paso a Paso
-                  </button>
-                  <button @click="scrollToSection('poa-faq')" class="block w-full text-left text-slate-600 hover:text-indigo-700 transition font-medium">
-                    • Preguntas Frecuentes (FAQ)
-                  </button>
-                  <button @click="scrollToSection('poa-glosario')" class="block w-full text-left text-slate-600 hover:text-indigo-700 transition font-medium">
-                    • Glosario
-                  </button>
-                </div>
-              </div>
-
-              <!-- Guía interna: Interno (solo roles con acceso al módulo) -->
-              <div v-if="veManualFinanciero">
-                <button
-                  type="button"
-                  @click="setTab('financiero')"
-                  class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
-                  :class="activeTab === 'financiero'
-                    ? 'bg-sky-50/90 border-sky-400 text-sky-950 shadow-xs ring-1 ring-sky-300'
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
-                >
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
-                    :class="activeTab === 'financiero' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'">
-                    💵
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <p class="text-xs font-bold truncate" :class="activeTab === 'financiero' ? 'text-sky-950' : 'text-slate-900'">
-                        {{ numeroFinanciero }}. Financiero: Tarifario
-                      </p>
-                      <span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
-                        :class="activeTab === 'financiero' ? 'bg-sky-200 text-sky-900' : 'bg-slate-100 text-slate-500'">
-                        Interno
-                      </span>
-                    </div>
-                    <p class="text-[11px] leading-snug mt-0.5"
-                      :class="activeTab === 'financiero' ? 'text-sky-800' : 'text-slate-500'">
-                      Liquidaciones, cobro con recibo oficial y exenciones.
-                    </p>
-                  </div>
-                </button>
-
-                <div v-if="activeTab === 'financiero'" class="mt-2 ml-4 pl-3 border-l-2 border-sky-300 space-y-1.5 text-[11px]">
-                  <button @click="scrollToSection('financiero-resumen')" class="block w-full text-left text-slate-600 hover:text-sky-700 transition font-medium">
-                    • Resumen del Tarifario
-                  </button>
-                  <button @click="scrollToSection('financiero-flujo')" class="block w-full text-left text-slate-600 hover:text-sky-700 transition font-medium">
-                    • Flujo de un Ingreso
-                  </button>
-                  <button @click="scrollToSection('financiero-pasos')" class="block w-full text-left text-slate-600 hover:text-sky-700 transition font-medium">
-                    • Instrucciones Paso a Paso
-                  </button>
-                  <button @click="scrollToSection('financiero-faq')" class="block w-full text-left text-slate-600 hover:text-sky-700 transition font-medium">
-                    • Preguntas Frecuentes (FAQ)
-                  </button>
-                  <button @click="scrollToSection('financiero-glosario')" class="block w-full text-left text-slate-600 hover:text-sky-700 transition font-medium">
-                    • Glosario
-                  </button>
-                </div>
-              </div>
-
-              <!-- Botón de Soporte Técnico (siempre al final) -->
-              <div>
-                <button
-                  type="button"
-                  @click="setTab('soporte')"
-                  class="w-full text-left rounded-xl p-3 transition-all flex items-start gap-3 border"
-                  :class="activeTab === 'soporte' 
-                    ? 'bg-amber-50/90 border-amber-400 text-amber-950 shadow-xs ring-1 ring-amber-300' 
-                    : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'"
-                >
-                  <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base shadow-2xs transition-colors"
-                    :class="activeTab === 'soporte' ? 'bg-amber-600 text-white' : 'bg-slate-100 text-slate-600'">
-                    🛠️
-                  </span>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <p class="text-xs font-bold truncate" :class="activeTab === 'soporte' ? 'text-amber-950' : 'text-slate-900'">
-                        {{ numeroSoporte }}. Soporte y Contacto
-                      </p>
-                      <span class="rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider"
-                        :class="activeTab === 'soporte' ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-500'">
-                        9 Devs
-                      </span>
-                    </div>
-                    <p class="text-[11px] leading-snug mt-0.5"
-                      :class="activeTab === 'soporte' ? 'text-amber-800' : 'text-slate-500'">
-                      Estudiantes UPDS Sucre por contribución con teléfonos directos.
-                    </p>
-                  </div>
-                </button>
-
-                <!-- Sub-enlaces de Sección Rápida (Solo cuando Soporte está activo) -->
-                <div v-if="activeTab === 'soporte'" class="mt-2 ml-4 pl-3 border-l-2 border-amber-300 space-y-1.5 text-[11px]">
-                  <button @click="scrollToSection('soporte-directorio')" class="block w-full text-left text-slate-600 hover:text-amber-700 transition font-medium">
-                    • Directorio Telefónico y WhatsApp
-                  </button>
                 </div>
               </div>
             </nav>
@@ -406,36 +334,12 @@ function imprimirManual() {
               </button>
 
               <router-link
-                v-if="activeTab === 'registro'"
-                to="/registro"
-                class="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 text-xs font-bold transition shadow-xs"
+                v-if="accionRapidaActiva"
+                :to="accionRapidaActiva.to"
+                class="w-full flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition shadow-xs"
+                :class="COLOR_STYLES[manualActivo?.color || 'blue'].ctaBtn"
               >
-                <span>Ir al Formulario RUN</span>
-                <span>➔</span>
-              </router-link>
-
-              <router-link
-                v-else-if="activeTab === 'reservas'"
-                to="/reservar"
-                class="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-2 text-xs font-bold transition shadow-xs"
-              >
-                <span>Ir al Portal de Reservas</span>
-                <span>➔</span>
-              </router-link>
-              <router-link
-                v-else-if="activeTab === 'poa' && veManualPoa"
-                to="/dashboard/poa/dashboard"
-                class="w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 text-xs font-bold transition shadow-xs"
-              >
-                <span>Ir al POA</span>
-                <span>➔</span>
-              </router-link>
-              <router-link
-                v-else-if="activeTab === 'financiero' && veManualFinanciero"
-                to="/dashboard/tarifario"
-                class="w-full flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white px-3 py-2 text-xs font-bold transition shadow-xs"
-              >
-                <span>Ir al Tarifario</span>
+                <span>{{ accionRapidaActiva.label }}</span>
                 <span>➔</span>
               </router-link>
             </div>
@@ -457,9 +361,7 @@ function imprimirManual() {
         <!-- CONTENIDO PRINCIPAL DEL MANUAL SELECCIONADO                   -->
         <!-- ============================================================= -->
         <main class="flex-1 min-w-0 space-y-8 w-full">
-          <!-- =================================================================== -->
-          <!-- PESTAÑA 1: MANUAL DE REGISTRO (DEPORTISTAS, CLUBES, ASOCIACIONES) -->
-          <!-- =================================================================== -->
+          <!-- GUÍA PÚBLICA 1: MANUAL DE REGISTRO (RUN) -->
           <section v-if="activeTab === 'registro'" class="space-y-8">
             <!-- Tarjeta de Resumen Rápido -->
             <div id="registro-resumen" class="rounded-2xl border border-blue-200 bg-blue-50/70 p-6 shadow-sm">
@@ -476,6 +378,7 @@ function imprimirManual() {
                   </p>
                 </div>
                 <router-link
+                  v-if="esVistaPublica"
                   to="/registro"
                   class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white px-5 py-3 text-xs sm:text-sm font-bold transition shadow-sm shrink-0"
                 >
@@ -493,7 +396,6 @@ function imprimirManual() {
               </h3>
 
               <div class="grid grid-cols-1 md:grid-cols-4 gap-4 relative">
-                <!-- Paso 1 -->
                 <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2 relative">
                   <span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white text-xs font-bold">1</span>
                   <h4 class="font-bold text-xs text-slate-900">Registro Público RUN</h4>
@@ -505,7 +407,6 @@ function imprimirManual() {
                   </span>
                 </div>
 
-                <!-- Paso 2 -->
                 <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-2 relative">
                   <span class="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-700 text-white text-xs font-bold">2</span>
                   <h4 class="font-bold text-xs text-indigo-950">Fase 1: Visto Bueno del Club</h4>
@@ -517,7 +418,6 @@ function imprimirManual() {
                   </span>
                 </div>
 
-                <!-- Paso 3 -->
                 <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2 relative">
                   <span class="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-700 text-white text-xs font-bold">3</span>
                   <h4 class="font-bold text-xs text-emerald-950">Fase 2: Alta de la Asociación</h4>
@@ -529,7 +429,6 @@ function imprimirManual() {
                   </span>
                 </div>
 
-                <!-- Paso 4 -->
                 <div class="rounded-xl border border-brand-200 bg-brand-50/70 p-4 space-y-2 relative">
                   <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-white text-xs font-bold">4</span>
                   <h4 class="font-bold text-xs text-brand-950">Habilitación SEDEDE</h4>
@@ -550,7 +449,6 @@ function imprimirManual() {
                 <span>Instrucciones Detalladas para el Formulario de Registro</span>
               </h3>
 
-              <!-- Paso 1: Datos Personales -->
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
                 <div class="flex items-start gap-4">
                   <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white font-extrabold text-sm shadow-xs">
@@ -567,14 +465,13 @@ function imprimirManual() {
                         <li><strong>Cédula de Identidad y Expedido:</strong> Clave única para evitar registros duplicados en el departamento.</li>
                         <li><strong>Fecha de Nacimiento:</strong> El sistema calculará tu edad exacta para asignarte a la categoría reglamentaria (Infantil, Juvenil, Mayores, Sénior).</li>
                         <li><strong>Correo Electrónico Oficial:</strong> Será tu usuario para iniciar sesión en el portal del atleta.</li>
-                        <li><strong>Contraseña de Acceso:</strong> Mínimo 6 caracteres para proteger tu cuenta y solicitudes de apoyo.</li>
+                        <li><strong>Contraseña de Acceso:</strong> Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo.</li>
                       </ul>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <!-- Paso 2: Menores de Edad y Tutor Legal -->
               <div id="registro-menores" class="rounded-2xl border border-amber-300 bg-amber-50/40 p-6 space-y-4">
                 <div class="flex items-start gap-4">
                   <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white font-extrabold text-sm shadow-xs">
@@ -602,7 +499,6 @@ function imprimirManual() {
                 </div>
               </div>
 
-              <!-- Paso 3: Selección de Asociación y Club -->
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
                 <div class="flex items-start gap-4">
                   <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white font-extrabold text-sm shadow-xs">
@@ -623,7 +519,6 @@ function imprimirManual() {
                 </div>
               </div>
 
-              <!-- Paso 4: Acreditación y Aprobación en 2 Fases -->
               <div class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
                 <div class="flex items-start gap-4">
                   <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white font-extrabold text-sm shadow-xs">
@@ -657,7 +552,6 @@ function imprimirManual() {
                   </p>
                 </details>
 
-                <!-- PREGUNTA SUSTITUIDA: Aclaración sobre menores de edad requerida por el usuario -->
                 <details class="group rounded-xl border border-amber-200 bg-amber-50/50 p-3.5" open>
                   <summary class="font-bold text-amber-950 cursor-pointer flex items-center justify-between">
                     <span class="flex items-center gap-2">
@@ -704,11 +598,8 @@ function imprimirManual() {
             </div>
           </section>
 
-          <!-- =================================================================== -->
-          <!-- PESTAÑA 2: MANUAL DE RESERVA DE ESCENARIOS DEPORTIVOS              -->
-          <!-- =================================================================== -->
-          <section v-if="activeTab === 'reservas'" class="space-y-8">
-            <!-- Tarjeta de Resumen Rápido -->
+          <!-- GUÍA PÚBLICA 2: MANUAL DE RESERVA DE ESCENARIOS DEPORTIVOS -->
+          <section v-else-if="activeTab === 'reservas'" class="space-y-8">
             <div id="reservas-resumen" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 shadow-sm">
               <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="space-y-1">
@@ -732,7 +623,6 @@ function imprimirManual() {
               </div>
             </div>
 
-            <!-- Catálogo de Escenarios Administrados por SEDEDE -->
             <div id="reservas-catalogo" class="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 shadow-sm">
               <h3 class="font-display text-base font-bold text-slate-900 flex items-center gap-2">
                 <span>🏟️</span>
@@ -802,7 +692,6 @@ function imprimirManual() {
               </div>
             </div>
 
-            <!-- Flujo Paso a Paso para Reservar -->
             <div id="reservas-pasos" class="space-y-6">
               <h3 class="font-display text-lg font-bold text-slate-900 flex items-center gap-2">
                 <span>📝</span>
@@ -810,7 +699,6 @@ function imprimirManual() {
               </h3>
 
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <!-- Paso 1 -->
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                   <div class="flex items-center gap-2">
                     <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">1</span>
@@ -821,7 +709,6 @@ function imprimirManual() {
                   </p>
                 </div>
 
-                <!-- Paso 2 -->
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                   <div class="flex items-center gap-2">
                     <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">2</span>
@@ -832,7 +719,6 @@ function imprimirManual() {
                   </p>
                 </div>
 
-                <!-- Paso 3 -->
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                   <div class="flex items-center gap-2">
                     <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white font-bold text-xs">3</span>
@@ -845,7 +731,6 @@ function imprimirManual() {
               </div>
             </div>
 
-            <!-- SIMULADOR INTERACTIVO DE TARIFAS Y RECARGO CESSA -->
             <div id="reservas-simulador" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
               <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <div>
@@ -897,7 +782,6 @@ function imprimirManual() {
                 </div>
               </div>
 
-              <!-- Cuadro de Resultados de la Simulación -->
               <div class="rounded-xl bg-slate-50 border border-slate-200 p-4 mt-4">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
                   <div>
@@ -922,15 +806,14 @@ function imprimirManual() {
             </div>
           </section>
 
-          <!-- GUÍAS INTERNAS: POA Y FINANCIERO (solo roles con acceso)           -->
-          <ManualPoa v-if="activeTab === 'poa' && veManualPoa" />
-          <ManualFinanciero v-if="activeTab === 'financiero' && veManualFinanciero" />
+          <!-- MANUALES INTERNOS POR MÓDULO (solo en /dashboard/manuales con rol autorizado) -->
+          <component
+            :is="componenteInternoActivo"
+            v-else-if="!esVistaPublica && componenteInternoActivo && manualActivo?.id === activeTab"
+          />
 
-          <!-- =================================================================== -->
-          <!-- PESTAÑA DE SOPORTE TÉCNICO Y DIRECTORIO DE DESARROLLADORES UPDS   -->
-          <!-- =================================================================== -->
-          <section v-if="activeTab === 'soporte'" class="space-y-8">
-            <!-- Encabezado de Soporte -->
+          <!-- SOPORTE TÉCNICO Y DIRECTORIO DE DESARROLLADORES UPDS -->
+          <section v-else-if="activeTab === 'soporte'" class="space-y-8">
             <div id="soporte-directorio" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-2">
               <div class="flex items-center gap-2">
                 <span class="rounded bg-brand-100 text-brand-800 text-xs font-bold px-2.5 py-0.5">Soporte Técnico Especializado</span>
@@ -944,7 +827,6 @@ function imprimirManual() {
               </p>
             </div>
 
-            <!-- Grid Completo de Desarrolladores -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div
                 v-for="autor in AUTORES_CONTRIBUCION"
@@ -952,7 +834,6 @@ function imprimirManual() {
                 class="rounded-2xl border p-5 bg-white shadow-xs transition hover:shadow-md relative overflow-hidden"
                 :class="autor.destacado ? 'border-brand-200 bg-gradient-to-b from-brand-50/30 to-white' : 'border-slate-200'"
               >
-                <!-- Badge de Rango -->
                 <div class="flex items-center justify-between mb-3">
                   <span
                     class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-extrabold"
@@ -965,11 +846,9 @@ function imprimirManual() {
                   </span>
                 </div>
 
-                <!-- Información del Desarrollador -->
                 <h3 class="font-bold text-sm text-slate-900">{{ autor.nombreCompleto }}</h3>
                 <p class="text-xs text-slate-500 mt-0.5">Estudiante de Ingeniería de Sistemas · UPDS Sucre</p>
 
-                <!-- Acciones de Contacto -->
                 <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                   <a
                     :href="`tel:${autor.telefono}`"

@@ -287,9 +287,10 @@ router.beforeEach(async (to) => {
   if (auth.isAuthenticated) {
     const role = auth.user?.role?.nombre
 
-    // Rol comunidades: aislamiento absoluto a su módulo
+    // Rol comunidades: aislamiento absoluto a su módulo (permitiendo consultar los manuales de ayuda)
     if (role === 'comunidades' || role === 'representante_mancomunidad') {
-      if (to.name !== 'dashboard-comunidades' && to.path !== '/dashboard/comunidades') {
+      const rutasPermitidasComunidad = ['dashboard-comunidades', 'dashboard-manuales', 'manuales-publico']
+      if (!rutasPermitidasComunidad.includes(to.name) && to.path !== '/dashboard/comunidades' && to.path !== '/dashboard/manuales') {
         return { name: 'dashboard-comunidades' }
       }
     }
