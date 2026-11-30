@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { mancomunidadService } from '../services/mancomunidadService'
 import { escenarioService } from '../services/escenarioService'
@@ -79,6 +79,27 @@ const expedienteRequisitos = ref(null)
 const uploadingDoc = ref(false)
 const newDocType = ref('convenio_constitucion')
 const newDocFile = ref(null)
+const docFileInputRef = ref(null)
+
+// Visor autenticado de documentos (PDF / imagen)
+const showDocPreviewModal = ref(false)
+const docPreviewData = ref(null)
+const docPreviewUrl = ref('')
+const docPreviewMime = ref('')
+const docPreviewLoading = ref(false)
+const docPreviewError = ref('')
+
+// Edición de contacto por la propia comunidad
+const showContactoComunidadModal = ref(false)
+const savingContactoComunidad = ref(false)
+const contactoComunidadForm = reactive({
+  direccion: '',
+  telefono: '',
+  correo: '',
+  usuario_nombre: '',
+  sincronizar_usuario_email: false,
+  razon_cambio: '',
+})
 
 const showMiembrosModal = ref(false)
 const miembrosList = ref([])
@@ -198,6 +219,10 @@ const mancomunidadForm = reactive({
   crear_usuario: true,
   tipo_usuario: 'existente', // 'existente' | 'nuevo' | 'ninguno'
   usuario_id_seleccionado: '',
+  usuario_id_editar: '',
+  usuarios_vinc: [],
+  sincronizar_usuario_email: true,
+  razon_cambio: '',
   usuario_nombre: '',
   usuario_email: '',
   usuario_password: generarPasswordInicial(),
@@ -417,7 +442,9 @@ function openCreateMancomunidad() {
 
 function openEditMancomunidad(m) {
   isEditingMancomunidad.value = true
-  const existingUser = m.users?.[0]
+  const users = m.users || []
+  const existingUser = users.find((u) => u.email === m.correo) || users[0]
+  const correoBase = m.correo || existingUser?.email || ''
   Object.assign(mancomunidadForm, {
     id: m.id,
     nombre: m.nombre,
@@ -426,15 +453,73 @@ function openEditMancomunidad(m) {
     fecha_constitucion: m.fecha_constitucion ? m.fecha_constitucion.substring(0, 10) : '',
     direccion: m.direccion || '',
     telefono: m.telefono || '',
-    correo: existingUser?.email || m.correo || '',
+    correo: correoBase,
     crear_usuario: false,
     tipo_usuario: 'ninguno',
     usuario_id_seleccionado: '',
+    usuario_id_editar: existingUser?.id || '',
+    usuarios_vinc: users,
+    sincronizar_usuario_email: !existingUser || existingUser.email === correoBase,
+    razon_cambio: '',
     usuario_nombre: existingUser?.name || '',
-    usuario_email: existingUser?.email || m.correo || '',
+    usuario_email: existingUser?.email || correoBase,
     usuario_password: '',
   })
   showMancomunidadModal.value = true
+}
+
+function onSelectUsuarioEditar() {
+  const sel = mancomunidadForm.usuarios_vinc.find(
+    (u) => Number(u.id) === Number(mancomunidadForm.usuario_id_editar)
+  )
+  if (sel) {
+    mancomunidadForm.usuario_nombre = sel.name || ''
+  }
+}
+
+function openEditContactoComunidad() {
+  if (!miComunidad.value) return
+  Object.assign(contactoComunidadForm, {
+    direccion: miComunidad.value.direccion || '',
+    telefono: miComunidad.value.telefono || '',
+    correo: miComunidad.value.correo || '',
+    usuario_nombre: auth.user?.name || '',
+    sincronizar_usuario_email: auth.user?.email === miComunidad.value.correo,
+    razon_cambio: 'Actualización de datos de contacto por rotación de autoridades',
+  })
+  showContactoComunidadModal.value = true
+}
+
+async function saveContactoComunidad() {
+  if (!miComunidad.value) return
+  savingContactoComunidad.value = true
+  try {
+    const payload = {
+      direccion: contactoComunidadForm.direccion,
+      telefono: contactoComunidadForm.telefono,
+      correo: contactoComunidadForm.correo,
+      usuario_id: auth.user?.id,
+      sincronizar_usuario_email: contactoComunidadForm.sincronizar_usuario_email,
+      usuario_nombre: contactoComunidadForm.usuario_nombre || undefined,
+      razon_cambio: contactoComunidadForm.razon_cambio || 'Actualización de datos de contacto',
+    }
+    await mancomunidadService.updateMancomunidad(miComunidad.value.id, payload)
+    if (auth.user) {
+      if (contactoComunidadForm.usuario_nombre) {
+        auth.user.name = contactoComunidadForm.usuario_nombre
+      }
+      if (contactoComunidadForm.sincronizar_usuario_email && contactoComunidadForm.correo) {
+        auth.user.email = contactoComunidadForm.correo
+      }
+    }
+    showNotice('Datos de contacto actualizados correctamente')
+    showContactoComunidadModal.value = false
+    await loadAll()
+  } catch (err) {
+    showNotice(await extraerErrorApi(err, 'Error al actualizar datos de contacto'), 'error')
+  } finally {
+    savingContactoComunidad.value = false
+  }
 }
 
 async function saveMancomunidad() {
@@ -456,11 +541,14 @@ async function saveMancomunidad() {
         direccion: mancomunidadForm.direccion,
         telefono: mancomunidadForm.telefono,
         correo: mancomunidadForm.correo,
+        usuario_id: mancomunidadForm.usuario_id_editar || undefined,
+        sincronizar_usuario_email: mancomunidadForm.sincronizar_usuario_email,
+        razon_cambio: mancomunidadForm.razon_cambio || undefined,
         usuario_nombre: mancomunidadForm.usuario_nombre || undefined,
         usuario_password: mancomunidadForm.usuario_password || undefined,
       }
       await mancomunidadService.updateMancomunidad(mancomunidadForm.id, payload)
-      showNotice('Comunidad y credenciales actualizadas y sincronizadas con éxito')
+      showNotice('Comunidad y datos de contacto actualizados con éxito')
       showMancomunidadModal.value = false
     } else {
       const payload = { ...mancomunidadForm }
@@ -471,6 +559,10 @@ async function saveMancomunidad() {
       }
       delete payload.tipo_usuario
       delete payload.usuario_id_seleccionado
+      delete payload.usuario_id_editar
+      delete payload.usuarios_vinc
+      delete payload.sincronizar_usuario_email
+      delete payload.razon_cambio
 
       const res = await mancomunidadService.createMancomunidad(payload)
       showNotice('Comunidad registrada exitosamente en el sistema')
@@ -489,12 +581,7 @@ async function saveMancomunidad() {
     }
     loadAll()
   } catch (err) {
-    if (err.response?.data?.errors) {
-      const msgs = Object.values(err.response.data.errors).flat().join('. ')
-      showNotice(`Error de validación: ${msgs}`, 'error')
-    } else {
-      showNotice(err.response?.data?.message || err.response?.data?.error || 'Error al guardar comunidad', 'error')
-    }
+    showNotice(await extraerErrorApi(err, 'Error al guardar comunidad'), 'error')
   }
 }
 
@@ -580,14 +667,70 @@ async function openExpediente(m) {
   showExpedienteModal.value = true
 }
 
+async function extraerErrorApi(err, fallback = 'Ocurrió un error inesperado') {
+  const data = err?.response?.data
+  if (data instanceof Blob) {
+    try {
+      const text = await data.text()
+      const parsed = JSON.parse(text)
+      if (parsed?.errors) {
+        return `Error de validación: ${Object.values(parsed.errors).flat().join('. ')}`
+      }
+      return parsed?.message || parsed?.error || fallback
+    } catch {
+      return fallback
+    }
+  }
+  if (data?.errors) {
+    return `Error de validación: ${Object.values(data.errors).flat().join('. ')}`
+  }
+  return data?.message || data?.error || fallback
+}
+
+function latestDocPorTipo(tipoValue) {
+  const matches = expedienteDocs.value.filter((d) => d.tipo === tipoValue && d.activo !== false)
+  if (!matches.length) return null
+  return matches.reduce((latest, cur) => (cur.id > latest.id ? cur : latest), matches[0])
+}
+
+function etiquetaTipoDoc(tipoValue) {
+  return tiposDocumentos.find((t) => t.value === tipoValue)?.label || tipoValue
+}
+
+function validarArchivoDoc(file) {
+  if (!file) return 'Debe seleccionar un archivo válido'
+  const maxBytes = 10 * 1024 * 1024
+  if (file.size > maxBytes) {
+    return 'El archivo supera el máximo permitido de 10 MB'
+  }
+  const allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+  const ext = file.name.split('.').pop()?.toLowerCase() || ''
+  const allowedExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp']
+  if (!allowedMimes.includes(file.type) && !allowedExts.includes(ext)) {
+    return 'Formato no admitido. Solo se permiten PDF o imágenes (JPG, PNG, WEBP)'
+  }
+  return null
+}
+
 function handleFileSelect(e) {
-  newDocFile.value = e.target.files?.[0] || null
+  const file = e.target.files?.[0] || null
+  if (file) {
+    const err = validarArchivoDoc(file)
+    if (err) {
+      showNotice(err, 'error')
+      e.target.value = ''
+      newDocFile.value = null
+      return
+    }
+  }
+  newDocFile.value = file
 }
 
 async function uploadDocumento() {
   const targetId = isComunidad.value ? miComunidad.value?.id : selectedMancomunidad.value?.id
-  if (!targetId || !newDocFile.value) {
-    showNotice('Debe seleccionar un archivo válido', 'error')
+  const errArchivo = validarArchivoDoc(newDocFile.value)
+  if (!targetId || errArchivo) {
+    showNotice(errArchivo || 'Debe seleccionar un archivo válido', 'error')
     return
   }
 
@@ -600,10 +743,13 @@ async function uploadDocumento() {
     await mancomunidadService.uploadDocumento(targetId, formData)
     showNotice('Documento cargado correctamente')
     newDocFile.value = null
+    if (docFileInputRef.value) {
+      docFileInputRef.value.value = ''
+    }
     await loadExpedienteComunidad(targetId)
     await loadAll()
   } catch (err) {
-    showNotice(err.response?.data?.message || 'Error al subir documento', 'error')
+    showNotice(await extraerErrorApi(err, 'Error al subir documento'), 'error')
   } finally {
     uploadingDoc.value = false
   }
@@ -611,8 +757,13 @@ async function uploadDocumento() {
 
 async function uploadDirectoComunidad(tipo, event) {
   const file = event.target.files?.[0]
-  if (!file) return
-  if (!miComunidad.value) return
+  if (!file || !miComunidad.value) return
+  const errArchivo = validarArchivoDoc(file)
+  if (errArchivo) {
+    showNotice(errArchivo, 'error')
+    event.target.value = ''
+    return
+  }
 
   const formData = new FormData()
   formData.append('tipo', tipo)
@@ -621,11 +772,11 @@ async function uploadDirectoComunidad(tipo, event) {
   uploadingDoc.value = true
   try {
     await mancomunidadService.uploadDocumento(miComunidad.value.id, formData)
-    showNotice(`Documento cargado con éxito para revisión por SEDEDE`)
+    showNotice('Documento cargado con éxito para revisión por SEDEDE')
     await loadExpedienteComunidad(miComunidad.value.id)
     await loadAll()
   } catch (err) {
-    showNotice(err.response?.data?.message || 'Error al subir documento', 'error')
+    showNotice(await extraerErrorApi(err, 'Error al subir documento'), 'error')
   } finally {
     uploadingDoc.value = false
     event.target.value = ''
@@ -637,10 +788,13 @@ async function aprobarDoc(doc) {
   try {
     await mancomunidadService.aprobarDocumento(targetId, doc.id)
     showNotice('Documento aprobado oficialmente')
+    if (docPreviewData.value?.id === doc.id) {
+      docPreviewData.value = { ...docPreviewData.value, estado_verificacion: 'Aprobado' }
+    }
     await loadExpedienteComunidad(targetId)
     loadAll()
   } catch (err) {
-    showNotice(err.response?.data?.message || 'Error al aprobar documento', 'error')
+    showNotice(await extraerErrorApi(err, 'Error al aprobar documento'), 'error')
   }
 }
 
@@ -651,10 +805,17 @@ async function rechazarDoc(doc) {
   try {
     await mancomunidadService.rechazarDocumento(targetId, doc.id, obs)
     showNotice('Documento marcado como Rechazado con observaciones')
+    if (docPreviewData.value?.id === doc.id) {
+      docPreviewData.value = {
+        ...docPreviewData.value,
+        estado_verificacion: 'Rechazado',
+        observaciones: obs,
+      }
+    }
     await loadExpedienteComunidad(targetId)
     loadAll()
   } catch (err) {
-    showNotice(err.response?.data?.message || 'Error al rechazar documento', 'error')
+    showNotice(await extraerErrorApi(err, 'Error al rechazar documento'), 'error')
   }
 }
 
@@ -666,15 +827,72 @@ async function verificarYOficializarExpediente() {
     showExpedienteModal.value = false
     loadAll()
   } catch (err) {
-    showNotice(err.response?.data?.message || 'No se puede oficializar: faltan documentos aprobados', 'error')
+    showNotice(await extraerErrorApi(err, 'No se puede oficializar: faltan documentos aprobados'), 'error')
   }
 }
 
-function descargarDoc(doc) {
+function cerrarDocPreview() {
+  if (docPreviewUrl.value) {
+    URL.revokeObjectURL(docPreviewUrl.value)
+    docPreviewUrl.value = ''
+  }
+  showDocPreviewModal.value = false
+  docPreviewData.value = null
+  docPreviewError.value = ''
+}
+
+onBeforeUnmount(() => {
+  if (docPreviewUrl.value) {
+    URL.revokeObjectURL(docPreviewUrl.value)
+  }
+})
+
+async function verDocumento(doc) {
+  if (!doc?.id) return
+  if (docPreviewUrl.value) {
+    URL.revokeObjectURL(docPreviewUrl.value)
+    docPreviewUrl.value = ''
+  }
+  docPreviewData.value = doc
+  docPreviewMime.value = doc.mime || ''
+  docPreviewError.value = ''
+  docPreviewLoading.value = true
+  showDocPreviewModal.value = true
+
+  const targetId = doc.mancomunidad_id || selectedMancomunidad.value?.id || miComunidad.value?.id
+  try {
+    const res = await mancomunidadService.fetchDocumentoBlob(targetId, doc.id, true)
+    const mime = res.headers?.['content-type'] || doc.mime || 'application/pdf'
+    const blob = new Blob([res.data], { type: mime })
+    docPreviewMime.value = mime
+    docPreviewUrl.value = URL.createObjectURL(blob)
+  } catch (err) {
+    const msg = await extraerErrorApi(err, 'No se pudo leer el documento del servidor.')
+    docPreviewError.value = msg
+    showNotice(msg, 'error')
+  } finally {
+    docPreviewLoading.value = false
+  }
+}
+
+async function descargarDoc(doc) {
   if (!doc?.id) return
   const targetId = doc.mancomunidad_id || selectedMancomunidad.value?.id || miComunidad.value?.id
-  const url = `${import.meta.env.VITE_API_BASE_URL || '/sedede/api'}/v1/mancomunidades/${targetId}/documentos/${doc.id}/descargar`
-  window.open(url, '_blank')
+  try {
+    const res = await mancomunidadService.fetchDocumentoBlob(targetId, doc.id, false)
+    const mime = res.headers?.['content-type'] || doc.mime || 'application/octet-stream'
+    const blob = new Blob([res.data], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = doc.nombre_archivo || `documento_${doc.id}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  } catch (err) {
+    showNotice(await extraerErrorApi(err, 'No se pudo descargar el documento del servidor'), 'error')
+  }
 }
 
 // --- MIEMBROS ---
@@ -1443,8 +1661,17 @@ const getEstadoBadgeClass = (estado) => {
               <h2 class="font-display text-xl font-bold text-ink">{{ miComunidad.nombre }}</h2>
               <p class="text-xs text-slate-500 font-mono">Sigla: {{ miComunidad.sigla || 'S/S' }} | NIT / Código: {{ miComunidad.nit }}</p>
             </div>
-            <div class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border">
-              <div>👤 <strong>Usuario:</strong> {{ auth.user?.name }} ({{ auth.user?.email }})</div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-xs text-slate-600 bg-slate-50 rounded-lg p-2.5 border">
+                <div>👤 <strong>Usuario:</strong> {{ auth.user?.name }} ({{ auth.user?.email }})</div>
+              </div>
+              <button
+                type="button"
+                @click="openEditContactoComunidad"
+                class="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-700 hover:bg-brand-100"
+              >
+                ✏️ Editar Contacto
+              </button>
             </div>
           </div>
 
@@ -1472,11 +1699,11 @@ const getEstadoBadgeClass = (estado) => {
                 Documentación del Expediente Legal
               </h3>
               <p class="text-xs text-slate-500">
-                Suba cada uno de los requisitos legales requeridos en formato PDF o imagen legible.
+                Suba cada uno de los requisitos legales requeridos en formato PDF o imagen legible (máx. 10 MB).
               </p>
             </div>
             <div class="text-xs font-semibold text-slate-600">
-              Cargados: {{ expedienteDocs.length }} / 5
+              Cargados: {{ tiposDocumentos.filter((t) => latestDocPorTipo(t.value)).length }} / {{ tiposDocumentos.length }}
             </div>
           </div>
 
@@ -1490,42 +1717,50 @@ const getEstadoBadgeClass = (estado) => {
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-sm text-slate-800">{{ tipo.label }}</span>
                   <span
-                    v-if="expedienteDocs.find(d => d.tipo === tipo.value)"
-                    :class="['rounded px-2 py-0.5 text-[11px] font-bold border', getEstadoBadgeClass(expedienteDocs.find(d => d.tipo === tipo.value).estado_verificacion)]"
+                    v-if="latestDocPorTipo(tipo.value)"
+                    :class="['rounded px-2 py-0.5 text-[11px] font-bold border', getEstadoBadgeClass(latestDocPorTipo(tipo.value).estado_verificacion)]"
                   >
-                    {{ expedienteDocs.find(d => d.tipo === tipo.value).estado_verificacion }}
+                    {{ latestDocPorTipo(tipo.value).estado_verificacion }}
                   </span>
                   <span v-else class="rounded px-2 py-0.5 text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                     Faltante
                   </span>
                 </div>
 
-                <div v-if="expedienteDocs.find(d => d.tipo === tipo.value)" class="text-xs text-slate-500 mt-1 font-mono">
-                  Archivo: {{ expedienteDocs.find(d => d.tipo === tipo.value).nombre_archivo }}
+                <div v-if="latestDocPorTipo(tipo.value)" class="text-xs text-slate-500 mt-1 font-mono">
+                  Archivo: {{ latestDocPorTipo(tipo.value).nombre_archivo }}
                 </div>
 
                 <!-- Observaciones de Rechazo por SEDEDE -->
                 <div
-                  v-if="expedienteDocs.find(d => d.tipo === tipo.value && d.estado_verificacion === 'Rechazado' && d.observaciones)"
+                  v-if="latestDocPorTipo(tipo.value)?.estado_verificacion === 'Rechazado' && latestDocPorTipo(tipo.value)?.observaciones"
                   class="mt-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800"
                 >
-                  <strong>Observación del SEDEDE:</strong> {{ expedienteDocs.find(d => d.tipo === tipo.value).observaciones }}
+                  <strong>Observación del SEDEDE:</strong> {{ latestDocPorTipo(tipo.value).observaciones }}
                 </div>
               </div>
 
-              <!-- Acciones de Subida y Descarga -->
-              <div class="flex items-center gap-2">
+              <!-- Acciones de Vista, Descarga y Subida -->
+              <div class="flex flex-wrap items-center gap-2">
                 <button
-                  v-if="expedienteDocs.find(d => d.tipo === tipo.value)"
+                  v-if="latestDocPorTipo(tipo.value)"
                   type="button"
-                  @click="descargarDoc(expedienteDocs.find(d => d.tipo === tipo.value))"
+                  @click="verDocumento(latestDocPorTipo(tipo.value))"
                   class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  📥 Ver Archivo
+                  👁️ Ver Documento
+                </button>
+                <button
+                  v-if="latestDocPorTipo(tipo.value)"
+                  type="button"
+                  @click="descargarDoc(latestDocPorTipo(tipo.value))"
+                  class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  📥 Descargar
                 </button>
 
                 <label class="cursor-pointer rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 flex items-center gap-1.5 shadow-xs">
-                  <span>{{ expedienteDocs.find(d => d.tipo === tipo.value) ? '🔄 Reemplazar' : '📤 Subir Documento' }}</span>
+                  <span>{{ latestDocPorTipo(tipo.value) ? '🔄 Reemplazar' : '📤 Subir Documento' }}</span>
                   <input
                     type="file"
                     class="hidden"
@@ -2054,13 +2289,13 @@ const getEstadoBadgeClass = (estado) => {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Teléfono de Contacto</label>
+              <label class="block font-semibold text-slate-700 mb-1">Teléfono / Celular de Contacto</label>
               <input v-model="mancomunidadForm.telefono" type="text" placeholder="Ej: +591 71234567" class="w-full rounded-lg border p-2 text-sm text-ink" />
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">Correo Oficial (Usuario de Acceso) *</label>
+              <label class="block font-semibold text-slate-700 mb-1">Correo Electrónico de Contacto *</label>
               <input v-model="mancomunidadForm.correo" required type="email" placeholder="Ej: representante@comunidad.gob.bo" class="w-full rounded-lg border p-2 text-sm text-ink font-semibold" />
-              <p class="text-[10px] text-slate-500 mt-0.5">Correo único oficial de contacto y credencial de inicio de sesión.</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">Correo de coordinación institucional de la comunidad.</p>
             </div>
           </div>
 
@@ -2075,8 +2310,26 @@ const getEstadoBadgeClass = (estado) => {
               </span>
             </div>
             <p class="text-[11px] text-amber-800 leading-relaxed">
-              Si las autoridades de la comunidad cambiaron por rotación de mando, actualice el nombre del nuevo representante y asigne una nueva contraseña si es necesario. Al guardar, el correo oficial y las credenciales se sincronizan en el acto.
+              Puede editar únicamente teléfono y correo institucional (previa coordinación con SEDEDE) o actualizar el nombre y clave de la cuenta vinculada cuando cambie la directiva.
             </p>
+            <div v-if="mancomunidadForm.usuarios_vinc.length > 0" class="space-y-2">
+              <div v-if="mancomunidadForm.usuarios_vinc.length > 1">
+                <label class="block font-semibold text-slate-700 mb-1 text-[11px]">Cuenta de acceso vinculada a actualizar</label>
+                <select
+                  v-model="mancomunidadForm.usuario_id_editar"
+                  @change="onSelectUsuarioEditar"
+                  class="w-full rounded-lg border bg-white p-2 text-xs text-ink"
+                >
+                  <option v-for="u in mancomunidadForm.usuarios_vinc" :key="u.id" :value="u.id">
+                    {{ u.name }} ({{ u.email }})
+                  </option>
+                </select>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] font-medium text-amber-950 cursor-pointer">
+                <input v-model="mancomunidadForm.sincronizar_usuario_email" type="checkbox" class="rounded text-brand-600" />
+                <span>Sincronizar el nuevo correo electrónico con el usuario de inicio de sesión</span>
+              </label>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
                 <label class="block font-semibold text-slate-700 mb-1 text-[11px]">Nombre de la Autoridad / Representante</label>
@@ -2087,6 +2340,10 @@ const getEstadoBadgeClass = (estado) => {
                 <input v-model="mancomunidadForm.usuario_password" type="text" placeholder="Dejar en blanco para conservar actual" class="w-full rounded-lg border bg-white p-2 text-xs text-ink font-mono focus:border-brand-600 focus:outline-none" />
                   <PasswordRequisitos v-if="mancomunidadForm.usuario_password" :valor="mancomunidadForm.usuario_password" />
               </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1 text-[11px]">Motivo / Referencia de Cambio (Auditoría)</label>
+              <input v-model="mancomunidadForm.razon_cambio" type="text" placeholder="Ej: Coordinado por WhatsApp por cambio de directorio" class="w-full rounded-lg border bg-white p-2 text-xs text-ink" />
             </div>
           </div>
 
@@ -2341,18 +2598,18 @@ const getEstadoBadgeClass = (estado) => {
               class="flex items-center justify-between p-2.5 text-xs"
             >
               <div class="flex items-center gap-2">
-                <span v-if="expedienteDocs.some(d => d.tipo === tipo.value && d.estado_verificacion === 'Aprobado')" class="text-emerald-600 font-bold text-base">✓</span>
-                <span v-else-if="expedienteDocs.some(d => d.tipo === tipo.value && d.estado_verificacion === 'Pendiente')" class="text-amber-500 font-bold text-base">⏳</span>
+                <span v-if="latestDocPorTipo(tipo.value)?.estado_verificacion === 'Aprobado'" class="text-emerald-600 font-bold text-base">✓</span>
+                <span v-else-if="latestDocPorTipo(tipo.value)?.estado_verificacion === 'Pendiente'" class="text-amber-500 font-bold text-base">⏳</span>
                 <span v-else class="text-rose-500 font-bold text-base">✗</span>
                 <span class="font-medium text-slate-800">{{ tipo.label }}</span>
               </div>
 
               <div>
                 <span
-                  v-if="expedienteDocs.find(d => d.tipo === tipo.value)"
-                  :class="['rounded px-2 py-0.5 text-[11px] font-bold border', getEstadoBadgeClass(expedienteDocs.find(d => d.tipo === tipo.value).estado_verificacion)]"
+                  v-if="latestDocPorTipo(tipo.value)"
+                  :class="['rounded px-2 py-0.5 text-[11px] font-bold border', getEstadoBadgeClass(latestDocPorTipo(tipo.value).estado_verificacion)]"
                 >
-                  {{ expedienteDocs.find(d => d.tipo === tipo.value).estado_verificacion }}
+                  {{ latestDocPorTipo(tipo.value).estado_verificacion }}
                 </span>
                 <span v-else class="text-[11px] font-semibold text-slate-400">Falta subir</span>
               </div>
@@ -2363,7 +2620,7 @@ const getEstadoBadgeClass = (estado) => {
         <!-- Subir Documento por SEDEDE en ventanilla -->
         <div class="rounded-xl border border-brand-200 bg-brand-50/30 p-4 mb-6">
           <h4 class="text-xs font-bold text-brand-900 mb-1">Cargar Documento a nombre de la Comunidad</h4>
-          <p class="text-[11px] text-slate-500 mb-2">Use esta opción si las autoridades comunales entregaron sus documentos impresos en el SEDEDE.</p>
+          <p class="text-[11px] text-slate-500 mb-2">Use esta opción si las autoridades comunales entregaron sus documentos impresos en el SEDEDE (PDF o imagen máx. 10 MB).</p>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div class="text-xs">
               <label class="block font-semibold text-slate-700 mb-1">Tipo de Documento</label>
@@ -2373,7 +2630,7 @@ const getEstadoBadgeClass = (estado) => {
             </div>
             <div class="text-xs">
               <label class="block font-semibold text-slate-700 mb-1">Archivo (PDF o Imagen)</label>
-              <input type="file" @change="handleFileSelect" class="w-full text-xs text-slate-600 file:rounded-md file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-xs file:font-semibold file:text-white" />
+              <input ref="docFileInputRef" type="file" accept=".pdf,image/*" @change="handleFileSelect" class="w-full text-xs text-slate-600 file:rounded-md file:border-0 file:bg-brand-600 file:px-2 file:py-1 file:text-xs file:font-semibold file:text-white" />
             </div>
             <div>
               <button
@@ -2397,7 +2654,7 @@ const getEstadoBadgeClass = (estado) => {
                 <th class="p-2.5">Documento</th>
                 <th class="p-2.5">Archivo</th>
                 <th class="p-2.5">Estado</th>
-                <th class="p-2.5 text-right">Revisión SEDEDE</th>
+                <th class="p-2.5 text-right">Lectura y Revisión SEDEDE</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -2405,11 +2662,20 @@ const getEstadoBadgeClass = (estado) => {
                 <td colspan="4" class="p-4 text-center text-slate-400">Aún no se han cargado documentos en este expediente.</td>
               </tr>
               <tr v-for="d in expedienteDocs" :key="d.id" class="hover:bg-slate-50">
-                <td class="p-2.5 font-bold text-slate-800">{{ d.tipo }}</td>
+                <td class="p-2.5 font-bold text-slate-800">
+                  <div>{{ etiquetaTipoDoc(d.tipo) }}</div>
+                  <div v-if="d.observaciones" class="text-[10px] font-normal text-rose-700 mt-0.5">
+                    Obs: {{ d.observaciones }}
+                  </div>
+                </td>
                 <td class="p-2.5 font-mono text-[11px] text-slate-500">
-                  <a href="#" @click.prevent="descargarDoc(d)" class="text-brand-600 underline">
+                  <button
+                    type="button"
+                    @click="verDocumento(d)"
+                    class="text-brand-600 underline hover:text-brand-800 text-left"
+                  >
                     {{ d.nombre_archivo }}
-                  </a>
+                  </button>
                 </td>
                 <td class="p-2.5">
                   <span :class="['rounded px-2 py-0.5 text-[10px] font-bold border', getEstadoBadgeClass(d.estado_verificacion)]">
@@ -2417,7 +2683,21 @@ const getEstadoBadgeClass = (estado) => {
                   </span>
                 </td>
                 <td class="p-2.5 text-right">
-                  <div class="flex items-center justify-end gap-1">
+                  <div class="flex flex-wrap items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      @click="verDocumento(d)"
+                      class="rounded bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-200 border border-slate-300"
+                    >
+                      👁️ Ver
+                    </button>
+                    <button
+                      type="button"
+                      @click="descargarDoc(d)"
+                      class="rounded bg-white px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 border border-slate-300"
+                    >
+                      📥
+                    </button>
                     <button
                       v-if="d.estado_verificacion !== 'Aprobado'"
                       type="button"
@@ -3030,6 +3310,131 @@ const getEstadoBadgeClass = (estado) => {
           <button type="submit" @click="saveMunicipio" class="btn-primary">
             Guardar Municipio
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL EDICIÓN DE CONTACTO POR COMUNIDAD -->
+    <div v-if="showContactoComunidadModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl text-xs space-y-3">
+        <h3 class="font-display text-base font-bold text-ink">
+          Actualizar Datos de Contacto
+        </h3>
+        <p class="text-[11px] text-slate-500">
+          Mantenga vigentes el correo y celular de su mancomunidad o comunidad cuando rote la directiva o administración (previa coordinación con el SEDEDE).
+        </p>
+
+        <form @submit.prevent="saveContactoComunidad" class="space-y-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Nombre del Responsable / Representante Actual</label>
+            <input v-model="contactoComunidadForm.usuario_nombre" type="text" class="w-full rounded-lg border p-2 text-xs text-ink" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Teléfono / Celular de Contacto</label>
+            <input v-model="contactoComunidadForm.telefono" type="text" placeholder="Ej: +591 71234567" class="w-full rounded-lg border p-2 text-xs text-ink" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Correo Electrónico de Contacto *</label>
+            <input v-model="contactoComunidadForm.correo" required type="email" class="w-full rounded-lg border p-2 text-xs text-ink" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Dirección / Sede</label>
+            <input v-model="contactoComunidadForm.direccion" type="text" class="w-full rounded-lg border p-2 text-xs text-ink" />
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-slate-700 cursor-pointer">
+            <input v-model="contactoComunidadForm.sincronizar_usuario_email" type="checkbox" class="rounded text-brand-600" />
+            <span>Actualizar también mi correo de acceso con este correo</span>
+          </label>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Motivo / Nota</label>
+            <input v-model="contactoComunidadForm.razon_cambio" type="text" class="w-full rounded-lg border p-2 text-xs text-ink" />
+          </div>
+
+          <div class="flex justify-end gap-2 border-t pt-3">
+            <button type="button" @click="showContactoComunidadModal = false" class="rounded-lg bg-slate-100 px-3 py-1.5 font-semibold text-slate-700">
+              Cancelar
+            </button>
+            <button type="submit" :disabled="savingContactoComunidad" class="btn-primary disabled:opacity-50">
+              {{ savingContactoComunidad ? 'Guardando...' : 'Guardar Cambios' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL VISOR AUTENTICADO DE DOCUMENTO -->
+    <div v-if="showDocPreviewModal" class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/75 p-4">
+      <div class="flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b bg-slate-50 px-5 py-3">
+          <div>
+            <h3 class="font-display text-sm font-bold text-ink">
+              {{ etiquetaTipoDoc(docPreviewData?.tipo) }}
+            </h3>
+            <p class="font-mono text-[11px] text-slate-500">
+              {{ docPreviewData?.nombre_archivo }}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-if="docPreviewData"
+              type="button"
+              @click="descargarDoc(docPreviewData)"
+              class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              📥 Descargar
+            </button>
+            <button
+              v-if="isSedede && docPreviewData && docPreviewData.estado_verificacion !== 'Aprobado'"
+              type="button"
+              @click="aprobarDoc(docPreviewData)"
+              class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+            >
+              ✓ Aprobar
+            </button>
+            <button
+              v-if="isSedede && docPreviewData && docPreviewData.estado_verificacion !== 'Rechazado'"
+              type="button"
+              @click="rechazarDoc(docPreviewData)"
+              class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+            >
+              ✗ Rechazar
+            </button>
+            <button
+              type="button"
+              @click="cerrarDocPreview"
+              class="rounded-lg bg-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-300"
+            >
+              Cerrar
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
+          <div v-if="docPreviewLoading" class="text-xs font-semibold text-slate-500">
+            Cargando documento desde el servidor...
+          </div>
+          <div v-else-if="docPreviewError" class="max-w-md rounded-xl border border-rose-200 bg-rose-50 p-4 text-center text-xs text-rose-800">
+            <p class="font-bold mb-1">Error al leer el documento</p>
+            <p>{{ docPreviewError }}</p>
+          </div>
+          <iframe
+            v-else-if="docPreviewUrl && docPreviewMime.includes('pdf')"
+            :src="docPreviewUrl"
+            title="Visor de documento PDF"
+            class="h-full w-full rounded-lg border border-slate-200 bg-white"
+          ></iframe>
+          <img
+            v-else-if="docPreviewUrl && docPreviewMime.startsWith('image/')"
+            :src="docPreviewUrl"
+            :alt="docPreviewData?.nombre_archivo || 'Documento adjunto'"
+            class="max-h-full max-w-full rounded-lg border border-slate-200 bg-white object-contain shadow-sm"
+          />
+          <div v-else-if="docPreviewUrl" class="text-center text-xs text-slate-600 space-y-2">
+            <p>Vista previa no disponible para este formato ({{ docPreviewMime }}).</p>
+            <button type="button" @click="descargarDoc(docPreviewData)" class="btn-primary text-xs">
+              📥 Descargar Archivo
+            </button>
+          </div>
         </div>
       </div>
     </div>

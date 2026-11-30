@@ -102,6 +102,13 @@ export const mancomunidadService = {
     return data.data
   },
 
+  async fetchDocumentoBlob(mancomunidadId, documentoId, inline = true) {
+    return api.get(`/mancomunidades/${mancomunidadId}/documentos/${documentoId}/descargar`, {
+      params: inline ? { inline: 1 } : {},
+      responseType: 'blob',
+    })
+  },
+
   async aprobarDocumento(mancomunidadId, documentoId) {
     const { data } = await api.post(`/mancomunidades/${mancomunidadId}/documentos/${documentoId}/aprobar`)
     return data
