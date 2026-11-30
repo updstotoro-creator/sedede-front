@@ -1,6 +1,7 @@
 <script setup>
-import { reactive, ref, computed, watch } from 'vue'
+import { reactive, ref, computed, watch, onMounted } from 'vue'
 import { useInventarioStore } from '../stores/inventario'
+import { mensajeDeError } from '../utils/validaciones'
 
 const store = useInventarioStore()
 
@@ -8,33 +9,34 @@ const busqueda = ref('')
 const filtroVencimiento = ref('')
 const filtroItem = ref('')
 const pagina = ref(1)
-const porPagina = 5
+const porPagina = 10
 
 const showModal = ref(false)
 const editing = ref(null)
+const saving = ref(false)
+const errorMsg = ref('')
+
 const form = reactive({
-  item_nombre: '',
+  item_id: '',
   numero_lote: '',
   fecha_fabricacion: '',
   fecha_vencimiento: '',
-  stock: 0,
   observaciones: '',
 })
 
-const categorias = computed(() => {
-  const set = new Set(
-    store.lotes.map((l) => (l.item_nombre ?? '').split(' - ')[0]).filter(Boolean)
-  )
-  return [...set].sort()
-})
+const itemsLote = computed(() =>
+  [...new Set(store.lotes.map((l) => l.item?.nombre).filter(Boolean))].sort()
+)
 
-function aFechaLocal(fecha) {
-  return fecha ? new Date(`${fecha}T00:00:00`) : null
+function normalizeDateStr(fecha) {
+  if (!fecha) return null
+  return String(fecha).slice(0, 10)
 }
 
 function diasRestantes(fecha) {
-  const v = aFechaLocal(fecha)
-  if (!v) return null
+  const iso = normalizeDateStr(fecha)
+  if (!iso) return null
+  const v = new Date(`${iso}T00:00:00`)
   const hoy = new Date()
   hoy.setHours(0, 0, 0, 0)
   return Math.round((v - hoy) / 86400000)
@@ -83,8 +85,9 @@ function alertaLote(lote) {
 }
 
 function fmtFecha(fecha) {
-  if (!fecha) return null
-  const [y, m, d] = fecha.split('-')
+  const iso = normalizeDateStr(fecha)
+  if (!iso) return null
+  const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`
 }
 
@@ -101,9 +104,10 @@ const resumen = computed(() => {
 const lotesFiltrados = computed(() => {
   return store.lotes.filter((l) => {
     const q = busqueda.value.toLowerCase()
+    const itemNombre = l.item?.nombre ?? ''
     const coincideBusqueda = !busqueda.value ||
       (l.numero_lote ?? '').toLowerCase().includes(q) ||
-      (l.item_nombre ?? '').toLowerCase().includes(q)
+      itemNombre.toLowerCase().includes(q)
 
     const cod = alertaLote(l).cod
     const coincideVencimiento = !filtroVencimiento.value ||
@@ -111,8 +115,7 @@ const lotesFiltrados = computed(() => {
       (filtroVencimiento.value === 'vencido' && cod === 'vencido') ||
       (filtroVencimiento.value === 'sin_vencimiento' && cod === 'sin')
 
-    const coincideItem = !filtroItem.value ||
-      (l.item_nombre ?? '').startsWith(`${filtroItem.value} - `)
+    const coincideItem = !filtroItem.value || itemNombre === filtroItem.value
 
     return coincideBusqueda && coincideVencimiento && coincideItem
   })
@@ -135,13 +138,17 @@ watch(totalPaginas, (total) => {
   if (pagina.value > total) pagina.value = total
 })
 
+onMounted(async () => {
+  await store.fetchLotes()
+})
+
 function openEditModal(lote) {
   editing.value = lote
-  form.item_nombre = lote.item_nombre
+  errorMsg.value = ''
+  form.item_id = lote.item_id
   form.numero_lote = lote.numero_lote
-  form.fecha_fabricacion = lote.fecha_fabricacion ?? ''
-  form.fecha_vencimiento = lote.fecha_vencimiento ?? ''
-  form.stock = lote.stock
+  form.fecha_fabricacion = normalizeDateStr(lote.fecha_fabricacion) ?? ''
+  form.fecha_vencimiento = normalizeDateStr(lote.fecha_vencimiento) ?? ''
   form.observaciones = lote.observaciones ?? ''
   showModal.value = true
 }
@@ -151,26 +158,42 @@ function closeModal() {
   editing.value = null
 }
 
-function submitForm() {
+async function submitForm() {
   if (!editing.value) return
-  store.updateLote(editing.value.id, {
-    ...form,
-    fecha_fabricacion: form.fecha_fabricacion || null,
-    fecha_vencimiento: form.fecha_vencimiento || null,
-    observaciones: form.observaciones || null,
-  })
-  closeModal()
+  saving.value = true
+  errorMsg.value = ''
+  try {
+    await store.updateLote(editing.value.id, {
+      numero_lote: form.numero_lote.trim(),
+      fecha_fabricacion: form.fecha_fabricacion || null,
+      fecha_vencimiento: form.fecha_vencimiento || null,
+      observaciones: form.observaciones.trim() || null,
+    })
+    closeModal()
+  } catch (err) {
+    errorMsg.value = mensajeDeError(err, 'No se pudo actualizar el lote')
+  } finally {
+    saving.value = false
+  }
+}
+
+async function toggleEstado(lote) {
+  errorMsg.value = ''
+  try {
+    await store.toggleLoteActivo(lote)
+  } catch (err) {
+    errorMsg.value = mensajeDeError(err, 'No se pudo cambiar el estado del lote')
+  }
 }
 </script>
 
 <template>
   <div class="mx-auto max-w-7xl">
-    <!-- Tarjeta título + botón -->
     <div class="mb-5 rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div class="flex items-start justify-between">
+      <div class="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 class="text-xl font-bold text-gray-800">Registro y Listado de Lotes</h2>
-          <p class="mt-1 text-sm text-gray-500">Control de lotes con alerta de próximos a vencer</p>
+          <p class="mt-1 text-sm text-gray-500">Control real de lotes con alertas de vencimiento y saldo desde el Kardex</p>
         </div>
         <router-link
           to="/dashboard/inventario/lotes/nuevo"
@@ -181,7 +204,10 @@ function submitForm() {
       </div>
     </div>
 
-    <!-- Tarjetas de resumen -->
+    <div v-if="errorMsg && !showModal" class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+      {{ errorMsg }}
+    </div>
+
     <div class="mb-5 grid grid-cols-1 gap-4 md:grid-cols-4">
       <div class="rounded-xl border-l-4 border-blue-500 bg-white p-4 shadow-sm">
         <p class="text-xs font-semibold uppercase text-gray-500">Total Lotes</p>
@@ -201,9 +227,7 @@ function submitForm() {
       </div>
     </div>
 
-    <!-- Tarjeta tabla -->
     <div class="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-      <!-- Filtros -->
       <div class="flex flex-col justify-between gap-3 border-b border-gray-100 p-4 md:flex-row">
         <div class="relative w-full md:w-1/3">
           <input
@@ -216,7 +240,7 @@ function submitForm() {
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <select v-model="filtroVencimiento" class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none">
             <option value="">Todos los vencimientos</option>
             <option value="por_vencer">Por vencer (30 días)</option>
@@ -225,12 +249,11 @@ function submitForm() {
           </select>
           <select v-model="filtroItem" class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none">
             <option value="">Todos los ítems</option>
-            <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
+            <option v-for="c in itemsLote" :key="c" :value="c">{{ c }}</option>
           </select>
         </div>
       </div>
 
-      <!-- Tabla -->
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead class="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-600">
@@ -242,17 +265,23 @@ function submitForm() {
               <th class="px-4 py-3 text-right font-semibold">Stock</th>
               <th class="px-4 py-3 text-center font-semibold">Alerta</th>
               <th class="px-4 py-3 text-center font-semibold">Estado</th>
-              <th class="px-4 py-3 text-center font-semibold">Acciones</th>
+              <th class="px-4 py-3 text-center font-semibold">Opciones</th>
             </tr>
           </thead>
           <tbody class="text-gray-700">
+            <tr v-if="store.loading && lotesPagina.length === 0">
+              <td colspan="8" class="px-4 py-8 text-center text-gray-400">Cargando lotes...</td>
+            </tr>
             <tr
               v-for="lote in lotesPagina"
               :key="lote.id"
               class="border-b border-gray-100 transition-colors hover:bg-gray-50"
               :class="!lote.activo && 'opacity-75'"
             >
-              <td class="px-4 py-3 font-medium text-gray-900">{{ lote.item_nombre }}</td>
+              <td class="px-4 py-3 font-medium text-gray-900">
+                <div>{{ lote.item?.nombre ?? '—' }}</div>
+                <div class="font-mono text-[11px] text-gray-400">{{ lote.item?.codigo }}</div>
+              </td>
               <td class="px-4 py-3 font-mono text-xs">{{ lote.numero_lote }}</td>
               <td class="px-4 py-3 text-gray-600">{{ fmtFecha(lote.fecha_fabricacion) ?? '—' }}</td>
               <td class="px-4 py-3">
@@ -261,12 +290,9 @@ function submitForm() {
                 </span>
                 <span v-else class="italic text-gray-400">—</span>
               </td>
-              <td class="px-4 py-3 text-right font-bold text-gray-800">{{ (lote.stock ?? 0).toFixed(4) }}</td>
+              <td class="px-4 py-3 text-right font-bold text-gray-800">{{ Number(lote.stock ?? 0).toFixed(2) }}</td>
               <td class="px-4 py-3 text-center">
-                <span
-                  class="rounded-full border px-2.5 py-1 text-xs font-semibold"
-                  :class="alertaLote(lote).badge"
-                >
+                <span class="rounded-full border px-2.5 py-1 text-xs font-semibold" :class="alertaLote(lote).badge">
                   {{ alertaLote(lote).label }}
                 </span>
               </td>
@@ -279,20 +305,24 @@ function submitForm() {
                 </span>
               </td>
               <td class="px-4 py-3 text-center">
-                <button class="mr-3 text-xs font-medium text-blue-600 hover:text-blue-800" @click="openEditModal(lote)">
-                  Editar
-                </button>
-                <button
-                  v-if="lote.activo"
-                  class="text-xs font-medium text-red-600 hover:text-red-800"
-                  @click="store.toggleLoteActivo(lote.id)"
-                >
-                  Eliminar
-                </button>
-                <span v-else class="cursor-not-allowed text-xs font-medium text-gray-300">Eliminar</span>
+                <div class="inline-flex flex-wrap justify-center gap-1.5">
+                  <button
+                    class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                    @click="openEditModal(lote)"
+                  >
+                    Editar
+                  </button>
+                  <button
+                    class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
+                    :class="lote.activo ? 'text-red-600 hover:bg-red-50' : 'text-teal-700 hover:bg-teal-50'"
+                    @click="toggleEstado(lote)"
+                  >
+                    {{ lote.activo ? 'Desactivar' : 'Reactivar' }}
+                  </button>
+                </div>
               </td>
             </tr>
-            <tr v-if="!lotesPagina.length">
+            <tr v-if="!store.loading && !lotesPagina.length">
               <td colspan="8" class="px-4 py-8 text-center text-sm text-gray-400">
                 No se encontraron lotes con los filtros seleccionados.
               </td>
@@ -301,7 +331,6 @@ function submitForm() {
         </table>
       </div>
 
-      <!-- Paginación -->
       <div class="flex items-center justify-between border-t border-gray-200 bg-gray-50 px-4 py-3">
         <span class="text-xs text-gray-500">
           Mostrando {{ lotesPagina.length }} de {{ lotesFiltrados.length }} registros
@@ -309,9 +338,7 @@ function submitForm() {
         <div class="flex space-x-1">
           <button
             class="rounded border px-3 py-1 text-xs"
-            :class="pagina === 1
-              ? 'cursor-not-allowed border-gray-200 bg-white text-gray-300'
-              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
+            :class="pagina === 1 ? 'cursor-not-allowed border-gray-200 bg-white text-gray-300' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
             :disabled="pagina === 1"
             @click="pagina > 1 && pagina--"
           >
@@ -321,18 +348,14 @@ function submitForm() {
             v-for="p in totalPaginas"
             :key="p"
             class="rounded border px-3 py-1 text-xs"
-            :class="p === pagina
-              ? 'border-red-600 bg-red-600 text-white'
-              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
+            :class="p === pagina ? 'border-red-600 bg-red-600 text-white' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
             @click="pagina = p"
           >
             {{ p }}
           </button>
           <button
             class="rounded border px-3 py-1 text-xs"
-            :class="pagina === totalPaginas
-              ? 'cursor-not-allowed border-gray-200 bg-white text-gray-300'
-              : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
+            :class="pagina === totalPaginas ? 'cursor-not-allowed border-gray-200 bg-white text-gray-300' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-100'"
             :disabled="pagina === totalPaginas"
             @click="pagina < totalPaginas && pagina++"
           >
@@ -342,24 +365,21 @@ function submitForm() {
       </div>
     </div>
 
-    <!-- Nota al pie -->
     <div class="mt-4 border-l-4 border-orange-400 bg-orange-50 p-3 text-sm text-orange-800">
       <strong>Nota:</strong> Los lotes con vencimiento en los próximos 30 días se marcan en
       <span class="font-bold text-orange-700">naranja</span> como "Por vencer" y entre 31 y 60 días en
       <span class="font-bold text-yellow-700">amarillo</span> como "Próximo".
     </div>
 
-    <!-- Modal crear/editar -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-        <h3 class="mb-4 font-display text-lg font-bold text-ink">{{ editing ? 'Editar lote' : 'Nuevo lote' }}</h3>
-        <form novalidate class="space-y-4" @submit.prevent="submitForm">
+        <h3 class="mb-4 font-display text-lg font-bold text-ink">Editar lote — {{ editing?.item?.nombre }}</h3>
+        <div v-if="errorMsg" class="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {{ errorMsg }}
+        </div>
+        <form class="space-y-4" @submit.prevent="submitForm">
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-600">Ítem</label>
-            <input v-model="form.item_nombre" type="text" class="input-field" required />
-          </div>
-          <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-600">N° Lote</label>
+            <label class="mb-1 block text-xs font-semibold text-slate-600">N° Lote *</label>
             <input v-model="form.numero_lote" type="text" class="input-field" required />
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -373,22 +393,12 @@ function submitForm() {
             </div>
           </div>
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-600">Stock</label>
-            <input v-model.number="form.stock" type="number" step="0.0001" min="0" class="input-field" />
-          </div>
-          <div>
             <label class="mb-1 block text-xs font-semibold text-slate-600">Observaciones</label>
             <input v-model="form.observaciones" type="text" class="input-field" />
           </div>
           <div class="flex justify-end gap-3 pt-2">
             <button type="button" class="px-4 py-2 text-sm font-semibold text-slate-500" @click="closeModal">Cancelar</button>
-            <button
-              type="submit"
-              class="btn-primary"
-              :disabled="!form.item_nombre.trim() || !form.numero_lote.trim()"
-            >
-              Guardar
-            </button>
+            <button type="submit" :disabled="saving" class="btn-primary">{{ saving ? 'Guardando...' : 'Guardar' }}</button>
           </div>
         </form>
       </div>

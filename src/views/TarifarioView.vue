@@ -1,78 +1,47 @@
 <template>
   <div class="space-y-6">
-    <!-- Header principal -->
+    <!-- Header principal por vista -->
     <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 rounded-2xl p-6 text-white shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
         <div class="flex items-center gap-2 text-emerald-200 text-xs font-semibold tracking-wider uppercase mb-1">
           <span class="px-2 py-0.5 bg-emerald-950/40 rounded-md border border-emerald-500/30">Tarifario SEDEDE</span>
+          <span>·</span>
+          <span>RAG CH/N.º 011/2024</span>
         </div>
-        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">Tarifario</h1>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight">
+          {{ seccion === 'calendario' ? 'Calendario de Reservas' : seccion === 'reservas' ? 'Reservas y Recibos' : 'Tarifas' }}
+        </h1>
         <p class="text-emerald-100 text-sm mt-1 max-w-2xl">
-          Reservas de escenarios, cotizador y emisión de recibos.
+          {{
+            seccion === 'calendario'
+              ? 'Visualización de ocupación por escenario, horarios libres y solicitudes de reserva.'
+              : seccion === 'reservas'
+                ? 'Cotizador oficial, gestión de reservas existentes, emisión de recibos, exenciones y vales.'
+                : 'Catálogo oficial de tarifas vigentes por escenario, tipo de usuario y concepto.'
+          }}
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div v-if="seccion === 'reservas'" class="flex flex-wrap gap-2">
         <button
-          @click="activeTab = 'calendario'"
+          type="button"
+          @click="mostrarCotizador = !mostrarCotizador"
           :class="[
-            'px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm flex items-center gap-2',
-            activeTab === 'calendario'
-              ? 'bg-white text-emerald-900 shadow-emerald-900/20 font-semibold scale-105'
-              : 'bg-emerald-700/60 hover:bg-emerald-600/80 text-white'
-          ]"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-          Calendario de Reservas
-        </button>
-        <button
-          @click="activeTab = 'cotizador'"
-          :class="[
-            'px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm flex items-center gap-2',
-            activeTab === 'cotizador'
-              ? 'bg-white text-emerald-900 shadow-emerald-900/20 font-semibold scale-105'
-              : 'bg-emerald-700/60 hover:bg-emerald-600/80 text-white'
+            'px-4 py-2.5 rounded-xl font-bold text-sm transition-all shadow-sm flex items-center gap-2',
+            mostrarCotizador
+              ? 'bg-white text-emerald-900 shadow-emerald-900/20'
+              : 'bg-emerald-950/40 hover:bg-emerald-950/60 text-white border border-emerald-400/40'
           ]"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          Cotizador
-        </button>
-        <button
-          @click="activeTab = 'liquidaciones'"
-          :class="[
-            'px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm flex items-center gap-2',
-            activeTab === 'liquidaciones'
-              ? 'bg-white text-emerald-900 shadow-emerald-900/20 font-semibold scale-105'
-              : 'bg-emerald-700/60 hover:bg-emerald-600/80 text-white'
-          ]"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          Recibos
-        </button>
-        <button
-          @click="activeTab = 'catalogo'"
-          :class="[
-            'px-4 py-2.5 rounded-xl font-medium text-sm transition-all shadow-sm flex items-center gap-2',
-            activeTab === 'catalogo'
-              ? 'bg-white text-emerald-900 shadow-emerald-900/20 font-semibold scale-105'
-              : 'bg-emerald-700/60 hover:bg-emerald-600/80 text-white'
-          ]"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-          </svg>
-          Tarifas
+          {{ mostrarCotizador ? 'Ocultar Cotizador' : 'Abrir Cotizador' }}
         </button>
       </div>
     </div>
 
-    <!-- Filtro por Rango de Fechas para Recaudación Financiera -->
-    <div class="bg-white rounded-xl p-4 border border-emerald-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+    <!-- Filtro por Rango de Fechas para Recaudación Financiera (solo en Reservas) -->
+    <div v-if="seccion === 'reservas'" class="bg-white rounded-xl p-4 border border-emerald-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
       <div class="flex items-center gap-2 font-bold text-gray-700">
         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -97,8 +66,8 @@
       </div>
     </div>
 
-    <!-- KPIs superiores -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- KPIs superiores (solo en Reservas) -->
+    <div v-if="seccion === 'reservas'" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white rounded-xl p-5 border border-emerald-100 shadow-sm hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
           <div>
@@ -169,8 +138,8 @@
       </div>
     </div>
 
-    <!-- TAB 0: CALENDARIO & RESERVAS (BLOQUE 1) -->
-    <div v-if="activeTab === 'calendario'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 md:p-6 space-y-6">
+    <!-- VISTA 1: CALENDARIO & RESERVAS -->
+    <div v-if="seccion === 'calendario'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 md:p-6 space-y-6">
       
       <!-- Encabezado y Filtros Responsivos -->
       <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-gray-100 pb-4">
@@ -519,6 +488,18 @@
                   👤 Particular <span v-if="res.solicitante_ci">• CI: {{ res.solicitante_ci }}</span><span v-if="res.solicitante_telefono"> • Cel: {{ res.solicitante_telefono }}</span>
                 </span>
                 <span
+                  v-else-if="res.tipo_solicitante === 'Discapacidad'"
+                  class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-teal-100 text-teal-900 border border-teal-200"
+                >
+                  ♿ Tarifa Solidaria <span v-if="res.solicitante_ci">• CI: {{ res.solicitante_ci }}</span>
+                </span>
+                <span
+                  v-else-if="res.tipo_solicitante === 'PersonalSedede'"
+                  class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-200"
+                >
+                  🎫 Vale Personal SEDEDE
+                </span>
+                <span
                   v-else-if="res.tipo_solicitante === 'Club'"
                   class="inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-200"
                 >
@@ -602,8 +583,10 @@
       </div>
     </div>
 
-    <!-- TAB 1: COTIZADOR EN TIEMPO REAL -->
-    <div v-if="activeTab === 'cotizador'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- VISTA 2: RESERVAS / RECIBOS (CON COTIZADOR INTEGRADO) -->
+    <div v-if="seccion === 'reservas'" class="space-y-6">
+    <!-- FUNCIÓN DE RESERVAS: COTIZADOR EN TIEMPO REAL -->
+    <div v-if="mostrarCotizador" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-gray-100 shadow-sm space-y-6">
         <div class="border-b border-gray-100 pb-4 flex justify-between items-center">
           <div>
@@ -820,14 +803,21 @@
       </div>
     </div>
 
-    <!-- TAB 2: LIQUIDACIONES Y RECIBOS -->
-    <div v-if="activeTab === 'liquidaciones'" class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden space-y-4 p-6">
+    <!-- LISTADO PRINCIPAL DE RESERVAS, ÓRDENES Y RECIBOS -->
+    <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden space-y-4 p-6">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-100 pb-4">
         <div>
-          <h2 class="text-lg font-bold text-gray-900">Histórico de Ordenes de Liquidación y Recibos</h2>
-          <p class="text-xs text-gray-500 mt-0.5">Control de pagos, emisión de recibos y exenciones con respaldo normativo.</p>
+          <h2 class="text-lg font-bold text-gray-900">Reservas, Órdenes de Liquidación y Recibos</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Visualización de reservas existentes, cotizador, cobro con recibo oficial, tarifa solidaria y vales.</p>
         </div>
         <div class="flex items-center gap-3">
+          <button
+            type="button"
+            @click="mostrarCotizador = !mostrarCotizador"
+            class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs font-bold transition-colors"
+          >
+            {{ mostrarCotizador ? 'Cerrar Cotizador' : '🧮 Cotizar / Nueva Orden' }}
+          </button>
           <select
             v-model="filtroEstado"
             @change="fetchLiquidaciones"
@@ -836,7 +826,7 @@
             <option value="">Todos los Estados</option>
             <option value="PENDIENTE">PENDIENTE</option>
             <option value="PAGADO">PAGADO</option>
-            <option value="EXENTO">EXENTO</option>
+            <option value="EXENTO">EXENTO / VALE</option>
           </select>
         </div>
       </div>
@@ -845,7 +835,7 @@
         <table class="w-full text-left text-xs text-gray-600">
           <thead class="bg-gray-50 text-gray-700 uppercase text-[10px] tracking-wider border-y border-gray-100">
             <tr>
-              <th class="py-3 px-4">Código</th>
+              <th class="py-3 px-4">Reserva / Liquidación</th>
               <th class="py-3 px-4">Solicitante</th>
               <th class="py-3 px-4">Escenario / Espacio</th>
               <th class="py-3 px-4">Fecha Uso</th>
@@ -856,10 +846,13 @@
           </thead>
           <tbody class="divide-y divide-gray-100">
             <tr v-for="liq in liquidaciones" :key="liq.id" class="hover:bg-gray-50 transition-colors">
-              <td class="py-3 px-4 font-mono font-bold text-gray-900">{{ liq.codigo_liquidacion }}</td>
+              <td class="py-3 px-4 font-mono">
+                <div v-if="liq.reserva" class="font-bold text-emerald-800 text-[11px]">{{ liq.reserva.codigo_reserva }}</div>
+                <div class="font-bold text-gray-900">{{ liq.codigo_liquidacion }}</div>
+              </td>
               <td class="py-3 px-4">
                 <div class="font-medium text-gray-900">{{ liq.solicitante_nombre }}</div>
-                <div class="text-[10px] text-gray-400">CI/NIT: {{ liq.solicitante_ci_nit || 'N/A' }}</div>
+                <div class="text-[10px] text-gray-400">CI/NIT: {{ liq.solicitante_ci_nit || 'N/A' }} · {{ liq.tipo_usuario }}</div>
               </td>
               <td class="py-3 px-4">
                 <div class="font-medium text-gray-900">{{ liq.escenario_nombre }}</div>
@@ -902,12 +895,20 @@
                 <button
                   v-if="liq.estado === 'PAGADO' && liq.recibo"
                   @click="abrirModalReciboImprimible(liq)"
-                  class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-[11px] font-semibold transition-colors flex items-center gap-1 inline-flex"
+                  class="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-800 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1"
                 >
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                   </svg>
                   Ver Recibo
+                </button>
+                <button
+                  v-if="liq.estado === 'EXENTO'"
+                  @click="abrirModalValeImprimible(liq)"
+                  class="px-2.5 py-1.5 bg-purple-100 hover:bg-purple-200 text-purple-900 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1"
+                >
+                  <span>🎫</span>
+                  Ver Vale
                 </button>
               </td>
             </tr>
@@ -915,9 +916,10 @@
         </table>
       </div>
     </div>
+    </div>
 
-    <!-- TAB 3: CATÁLOGO OFICIAL NORMALIZADO (AUDITABLE) -->
-    <div v-if="activeTab === 'catalogo'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
+    <!-- VISTA 3: CATÁLOGO OFICIAL NORMALIZADO (TARIFAS) -->
+    <div v-if="seccion === 'tarifas'" class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-4">
       <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b border-gray-100 pb-4">
         <div>
           <div class="flex items-center gap-2">
@@ -1204,6 +1206,8 @@
                 class="w-full rounded-xl border-gray-200 py-2 text-xs font-bold text-gray-900 bg-gray-50 focus:ring-emerald-500 focus:border-emerald-500"
               >
                 <option value="Particular">👤 Ciudadano / Particular / Público General (Tarifa Plena RAG 011/2024)</option>
+                <option value="Discapacidad">♿ Persona con Discapacidad (Tarifa Solidaria — Bs. 0,00)</option>
+                <option value="PersonalSedede">🎫 Personal SEDEDE (Vale Institucional — Bs. 0,00)</option>
                 <option value="Asociacion">🏛️ Asociación Departamental Afiliada (Tarifa Formativa Subvencionada)</option>
                 <option value="Club">⚽ Club Deportivo Afiliado</option>
               </select>
@@ -1241,6 +1245,73 @@
                   required
                 />
               </div>
+            </div>
+
+            <!-- Campos específicos para Persona con Discapacidad (Tarifa Solidaria) -->
+            <div v-else-if="reservaForm.tipo_solicitante === 'Discapacidad'" class="space-y-2 bg-teal-50/80 p-3 rounded-xl border border-teal-200">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-teal-900 mb-1">Nombre Completo *</label>
+                  <input
+                    type="text"
+                    v-model="reservaForm.solicitante_nombre"
+                    placeholder="Ej. María Elena Quispe"
+                    class="w-full rounded-lg border-teal-300 py-1.5 text-xs bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-teal-900 mb-1">Cédula de Identidad (CI) *</label>
+                  <input
+                    type="text"
+                    v-model="reservaForm.solicitante_ci"
+                    placeholder="Ej. 5647382 CH"
+                    class="w-full rounded-lg border-teal-300 py-1.5 text-xs bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-teal-900 mb-1">Celular / WhatsApp *</label>
+                  <input
+                    type="text"
+                    v-model="reservaForm.solicitante_telefono"
+                    placeholder="Ej. 71234567"
+                    class="w-full rounded-lg border-teal-300 py-1.5 text-xs bg-white"
+                    required
+                  />
+                </div>
+              </div>
+              <p class="text-[11px] font-semibold text-teal-900">
+                ♿ Tarifa Solidaria (Bs. 0,00 / Exento): presentar carnet de discapacidad vigente al ingresar al escenario.
+              </p>
+            </div>
+
+            <!-- Campos específicos para Personal SEDEDE (Vale Institucional) -->
+            <div v-else-if="reservaForm.tipo_solicitante === 'PersonalSedede'" class="space-y-2 bg-amber-50/80 p-3 rounded-xl border border-amber-200">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-950 mb-1">Nombre del Funcionario SEDEDE *</label>
+                  <input
+                    type="text"
+                    v-model="reservaForm.solicitante_nombre"
+                    placeholder="Ej. Unidad Técnica / Nombre completo"
+                    class="w-full rounded-lg border-amber-300 py-1.5 text-xs bg-white"
+                    required
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-amber-950 mb-1">Teléfono / Interno (opcional)</label>
+                  <input
+                    type="text"
+                    v-model="reservaForm.solicitante_telefono"
+                    placeholder="Ej. 71234567"
+                    class="w-full rounded-lg border-amber-300 py-1.5 text-xs bg-white"
+                  />
+                </div>
+              </div>
+              <p class="text-[11px] font-semibold text-amber-900">
+                🎫 Vale Institucional (Bs. 0,00 / Exento): emite automáticamente un Vale de Reserva para uso del personal.
+              </p>
             </div>
 
             <!-- Campos para Asociación -->
@@ -1402,7 +1473,7 @@
           <div class="flex justify-between items-center font-bold text-slate-800">
             <span class="flex items-center gap-1">
               <span>🧾</span>
-              Tarifa {{ cotizacionReserva.tipo_solicitante === 'Particular' ? 'Particular / Público General' : 'Asociativa Formativa' }}:
+              Tarifa {{ tipoSolicitanteLabel(cotizacionReserva.tipo_solicitante) }}:
             </span>
             <span class="text-emerald-700 font-mono text-sm">Bs. {{ formatMoney(cotizacionReserva.valor_por_hora) }} / hora</span>
           </div>
@@ -1612,17 +1683,104 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL VALE OFICIAL DE RESERVA / EXENCIÓN IMPRIMIBLE -->
+    <div v-if="showModalValeImprimible" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-2xl max-w-xl w-full p-8 shadow-2xl space-y-6 text-gray-900 relative">
+        <button @click="showModalValeImprimible = false" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+          ✕
+        </button>
+
+        <div class="border-b-2 border-purple-800 pb-4 text-center">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-purple-900">GOBIERNO AUTÓNOMO DEPARTAMENTAL DE CHUQUISACA</h2>
+          <h3 class="text-xs font-semibold text-gray-700 uppercase">SERVICIO DEPARTAMENTAL DE DEPORTES (SE.DE.DE)</h3>
+          <p class="text-[11px] font-extrabold text-purple-800 mt-1 uppercase tracking-wide">
+            🎫 VALE OFICIAL DE RESERVA / EXENCIÓN DE TARIFA
+          </p>
+        </div>
+
+        <div v-if="selectedLiquidacion" class="space-y-4 text-xs">
+          <div class="flex justify-between items-center bg-purple-50 p-3 rounded-xl border border-purple-200">
+            <div>
+              <p class="text-gray-500">Nº Vale / Liquidación:</p>
+              <p class="text-sm font-bold text-purple-900 font-mono">{{ selectedLiquidacion.codigo_liquidacion }}</p>
+            </div>
+            <div v-if="selectedLiquidacion.reserva" class="text-right">
+              <p class="text-gray-500">Nº Reserva:</p>
+              <p class="text-sm font-bold text-emerald-800 font-mono">{{ selectedLiquidacion.reserva.codigo_reserva }}</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <p class="text-gray-500">Beneficiario / Solicitante:</p>
+              <p class="font-bold text-gray-900">{{ selectedLiquidacion.solicitante_nombre }}</p>
+            </div>
+            <div>
+              <p class="text-gray-500">CI / NIT:</p>
+              <p class="font-bold text-gray-900">{{ selectedLiquidacion.solicitante_ci_nit || 'N/A' }}</p>
+            </div>
+            <div>
+              <p class="text-gray-500">Escenario y Espacio:</p>
+              <p class="font-bold text-gray-900">{{ selectedLiquidacion.escenario_nombre }} - {{ selectedLiquidacion.espacio }}</p>
+            </div>
+            <div>
+              <p class="text-gray-500">Fecha y Horario:</p>
+              <p class="font-bold text-gray-900">
+                {{ formatoFecha(selectedLiquidacion.fecha_uso) }} ({{ selectedLiquidacion.turno }})
+                <span v-if="selectedLiquidacion.hora_inicio && selectedLiquidacion.hora_fin">
+                  · {{ selectedLiquidacion.hora_inicio }} - {{ selectedLiquidacion.hora_fin }}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-purple-200 bg-purple-50/40 p-3 space-y-1.5">
+            <p><span class="font-bold text-purple-950">Categoría / Tarifa:</span> {{ selectedLiquidacion.tipo_usuario }}</p>
+            <p><span class="font-bold text-purple-950">Concepto:</span> {{ selectedLiquidacion.concepto }}</p>
+            <p><span class="font-bold text-purple-950">Motivo / Respaldo:</span> {{ selectedLiquidacion.exencion_motivo || 'Exención / Vale Institucional autorizado' }}</p>
+            <p><span class="font-bold text-purple-950">Autorizado por:</span> {{ selectedLiquidacion.exencion_autorizado_por || 'Dirección SEDEDE' }}</p>
+          </div>
+
+          <div class="flex justify-between items-center border-t border-purple-200 pt-3">
+            <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-900 font-extrabold uppercase text-[10px]">
+              EXENTO DE PAGO
+            </span>
+            <p class="text-base font-extrabold text-purple-950 font-mono">TOTAL A PAGAR: Bs. 0,00</p>
+          </div>
+        </div>
+
+        <div class="border-t pt-4 flex justify-between items-center">
+          <div class="text-[10px] text-gray-400">
+            Presentar este vale (y carnet vigente si aplica Tarifa Solidaria) al ingreso del recinto.
+          </div>
+          <button @click="imprimirRecibo" class="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow flex items-center gap-2">
+            🖨️ Imprimir Vale
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { tarifarioService } from '../services/tarifarioService'
 import { escenarioService } from '../services/escenarioService'
 import { formatoFecha } from '../utils/validaciones'
 import { asociacionService } from '../services/asociacionService'
 
-const activeTab = ref('calendario')
+const props = defineProps({
+  seccion: {
+    type: String,
+    default: 'tarifas', // 'calendario' | 'reservas' | 'tarifas'
+  },
+})
+
+const route = useRoute()
+const router = useRouter()
+const mostrarCotizador = ref(false)
 const tarifas = ref([])
 const liquidaciones = ref([])
 const escenarios = ref([])
@@ -1935,6 +2093,10 @@ function onSolicitanteTipoChange() {
     reservaForm.value.asociacion_id = null
     if (reservaForm.value.tipo_solicitante === 'Particular') {
       reservaForm.value.concepto = 'Práctica Recreativa / Uso Particular'
+    } else if (reservaForm.value.tipo_solicitante === 'Discapacidad') {
+      reservaForm.value.concepto = 'Uso Deportivo Inclusivo (Tarifa Solidaria)'
+    } else if (reservaForm.value.tipo_solicitante === 'PersonalSedede') {
+      reservaForm.value.concepto = 'Uso Institucional / Vale Personal SEDEDE'
     } else {
       reservaForm.value.concepto = 'Entrenamiento de Club Deportivo'
     }
@@ -2088,6 +2250,7 @@ const calculoResultado = ref(null)
 const showModalPago = ref(false)
 const showModalExencion = ref(false)
 const showModalReciboImprimible = ref(false)
+const showModalValeImprimible = ref(false)
 const showModalNuevaReserva = ref(false)
 const selectedLiquidacion = ref(null)
 
@@ -2241,16 +2404,41 @@ function verMatrizEspacio(espacio) {
   showModalMatrizEspacio.value = true
 }
 
+function tipoSolicitanteLabel(tipo) {
+  const mapa = {
+    Particular: 'Particular / Público General',
+    Discapacidad: 'Persona con Discapacidad (Tarifa Solidaria)',
+    PersonalSedede: 'Personal SEDEDE (Vale Institucional)',
+    Asociacion: 'Asociación Departamental Afiliada',
+    Club: 'Club Deportivo Afiliado',
+  }
+  return mapa[tipo] || 'Asociativa Formativa'
+}
+
 function cotizarDesdeCatalogo(espacio) {
   const tarifa = getTarifaActiva(espacio)
+  if (props.seccion !== 'reservas') {
+    router.push({
+      name: 'dashboard-tarifario-reservas',
+      query: {
+        cotizar: '1',
+        escenario: espacio.escenario_nombre,
+        espacio: espacio.espacio,
+        tipo_usuario: tarifa?.tipo_usuario || '',
+        concepto: tarifa?.concepto || '',
+        turno: tarifa?.turno === 'Noche' ? 'Noche' : 'Dia',
+      },
+    })
+    return
+  }
   cotizadorForm.value.escenario_nombre = espacio.escenario_nombre
   cotizadorForm.value.espacio = espacio.espacio
   if (tarifa) {
     cotizadorForm.value.tipo_usuario = tarifa.tipo_usuario
     cotizadorForm.value.concepto = tarifa.concepto
-    cotizadorForm.value.turno = (tarifa.turno === 'Noche') ? 'Noche' : 'Dia'
+    cotizadorForm.value.turno = tarifa.turno === 'Noche' ? 'Noche' : 'Dia'
   }
-  activeTab.value = 'cotizador'
+  mostrarCotizador.value = true
   calcular()
 }
 
@@ -2442,9 +2630,10 @@ async function calcular() {
 
 
 async function confirmarNuevaReserva() {
-  if (reservaForm.value.tipo_solicitante === 'Particular') {
+  const tipo = reservaForm.value.tipo_solicitante
+  if (tipo === 'Particular' || tipo === 'Discapacidad') {
     if (!reservaForm.value.solicitante_nombre?.trim()) {
-      alert('Por favor ingrese el Nombre Completo del Ciudadano / Solicitante.')
+      alert('Por favor ingrese el Nombre Completo del Solicitante.')
       return
     }
     if (!reservaForm.value.solicitante_ci?.trim()) {
@@ -2455,9 +2644,19 @@ async function confirmarNuevaReserva() {
       alert('Por favor ingrese el Celular / WhatsApp de Contacto.')
       return
     }
-  } else if (reservaForm.value.tipo_solicitante === 'Asociacion') {
+  } else if (tipo === 'PersonalSedede') {
+    if (!reservaForm.value.solicitante_nombre?.trim()) {
+      alert('Por favor ingrese el Nombre del Funcionario SEDEDE.')
+      return
+    }
+  } else if (tipo === 'Asociacion') {
     if (!reservaForm.value.solicitante_nombre?.trim()) {
       alert('Por favor seleccione una Asociación Departamental Oficial.')
+      return
+    }
+  } else if (tipo === 'Club') {
+    if (!reservaForm.value.solicitante_nombre?.trim()) {
+      alert('Por favor ingrese el Nombre del Club Deportivo.')
       return
     }
   }
@@ -2465,7 +2664,12 @@ async function confirmarNuevaReserva() {
   try {
     await escenarioService.crearReserva(reservaForm.value)
     showModalNuevaReserva.value = false
-    alert('¡Solicitud de reserva registrada exitosamente! Se ha emitido la liquidación tarifaria en estado PENDIENTE con la tarifa reglamentaria RAG 011/2024.')
+    const esExento = tipo === 'Discapacidad' || tipo === 'PersonalSedede'
+    alert(
+      esExento
+        ? '¡Reserva registrada exitosamente! Se emitió automáticamente un Vale / Liquidación en estado EXENTO (Bs. 0,00).'
+        : '¡Solicitud de reserva registrada exitosamente! Se ha emitido la liquidación tarifaria en estado PENDIENTE con la tarifa reglamentaria RAG 011/2024.'
+    )
     await fetchOcupacion()
     await cargarFranjasDiaSeleccionado()
     fetchLiquidaciones()
@@ -2544,7 +2748,7 @@ async function generarOrdenLiquidacion() {
 
     await tarifarioService.crearLiquidacion(data)
     alert('Orden de liquidación generada correctamente.')
-    activeTab.value = 'liquidaciones'
+    mostrarCotizador.value = false
     fetchLiquidaciones()
     fetchResumen()
   } catch (err) {
@@ -2593,6 +2797,11 @@ function abrirModalReciboImprimible(liq) {
   showModalReciboImprimible.value = true
 }
 
+function abrirModalValeImprimible(liq) {
+  selectedLiquidacion.value = liq
+  showModalValeImprimible.value = true
+}
+
 function imprimirRecibo() {
   window.print()
 }
@@ -2606,11 +2815,21 @@ watch(espacioSeleccionadoClave, () => {
 })
 
 onMounted(async () => {
-  await fetchOcupacion()
-  await fetchTarifas()
-  await fetchLiquidaciones()
-  await fetchResumen()
-  await fetchAsociaciones()
+  await Promise.all([
+    fetchOcupacion(),
+    fetchTarifas(),
+    fetchLiquidaciones(),
+    fetchResumen(),
+    fetchAsociaciones(),
+  ])
+  if (props.seccion === 'reservas' && route.query.cotizar === '1') {
+    if (route.query.escenario) cotizadorForm.value.escenario_nombre = String(route.query.escenario)
+    if (route.query.espacio) cotizadorForm.value.espacio = String(route.query.espacio)
+    if (route.query.tipo_usuario) cotizadorForm.value.tipo_usuario = String(route.query.tipo_usuario)
+    if (route.query.concepto) cotizadorForm.value.concepto = String(route.query.concepto)
+    if (route.query.turno) cotizadorForm.value.turno = String(route.query.turno)
+    mostrarCotizador.value = true
+  }
   calcular()
   cargarFranjasDiaSeleccionado()
 })

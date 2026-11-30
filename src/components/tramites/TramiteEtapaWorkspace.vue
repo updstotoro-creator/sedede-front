@@ -3,6 +3,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { tramiteService } from '../../services/tramiteService'
 import { useAuthStore } from '../../stores/auth'
 import { siNo, formatoFecha, formatoFechaHora } from '../../utils/validaciones'
+import AlmacenMaterialesPanel from '../inventario/AlmacenMaterialesPanel.vue'
 
 const props = defineProps({
   tramite: {
@@ -1353,6 +1354,15 @@ function getResumenEtapa(num) {
         <label class="block text-xs font-semibold text-slate-700 mb-1">Constancia de Almacén / Equipamiento</label>
         <textarea v-model="forms.etapa9.verificacion_almacenes" rows="2" class="input-field text-xs"></textarea>
       </div>
+
+      <AlmacenMaterialesPanel
+        v-if="tramite?.id"
+        modo="tramite"
+        :entidad-id="tramite.id"
+        titulo="Verificación y Entrega Real en Almacenes SEDEDE"
+        :mostrar-boton-volcar="true"
+        @resumen-verificacion="(txt) => (forms.etapa9.verificacion_almacenes = txt)"
+      />
 
       <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
         <button type="button" class="btn-secondary text-xs" :disabled="isSaving" @click="guardarBorradorEtapa(9)">

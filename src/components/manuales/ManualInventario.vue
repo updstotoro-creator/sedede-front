@@ -1,10 +1,11 @@
 <script setup>
 const vistas = [
-  { nombre: 'Almacenes', ruta: '/dashboard/inventario/almacenes', para: 'Catálogo jerárquico de depósitos y almacenes (principales y sub-almacenes).' },
+  { nombre: 'Almacenes', ruta: '/dashboard/inventario/almacenes', para: 'Catálogo jerárquico de depósitos y almacenes vinculados a responsables y escenarios deportivos.' },
   { nombre: 'Familias de Ítems', ruta: '/dashboard/inventario/tipos-item', para: 'Clasificación de categorías y subcategorías de equipamiento, insumos y materiales.' },
-  { nombre: 'Existencias', ruta: '/dashboard/inventario/existencias', para: 'Stock actual consolidado desde movimientos, con alertas de sin stock y bajo mínimo.' },
+  { nombre: 'Catálogo de Ítems', ruta: '/dashboard/inventario/items', para: 'Registro maestro de artículos con unidad de medida y stock mínimo.' },
+  { nombre: 'Existencias', ruta: '/dashboard/inventario/existencias', para: 'Stock actual consolidado desde movimientos, con exportación CSV y alertas de bajo mínimo.' },
   { nombre: 'Lotes de Inventario', ruta: '/dashboard/inventario/lotes', para: 'Control de número de lote, fechas de fabricación/vencimiento y alertas por caducidad.' },
-  { nombre: 'Movimientos (Kardex)', ruta: '/dashboard/inventario/movimientos', para: 'Registro inmutable de Ingresos, Salidas, Transferencias, Ajustes y Bajas.' },
+  { nombre: 'Movimientos (Kardex)', ruta: '/dashboard/inventario/movimientos', para: 'Registro inmutable de Ingresos, Salidas, Transferencias, Ajustes, Bajas y entregas a módulos.' },
 ]
 
 const semaforoLotes = [

@@ -126,7 +126,25 @@ const routes = [
       {
         path: 'tarifario',
         name: 'dashboard-tarifario',
-        component: () => import('../views/TarifarioView.vue'),
+        redirect: { name: 'dashboard-tarifario-tarifas' },
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'coordinador_eventos', 'coordinador_poa', 'encargado_contable'] },
+      },
+      {
+        path: 'tarifario/calendario',
+        name: 'dashboard-tarifario-calendario',
+        component: () => import('../views/TarifarioCalendarioView.vue'),
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'coordinador_eventos', 'coordinador_poa', 'encargado_contable'] },
+      },
+      {
+        path: 'tarifario/reservas',
+        name: 'dashboard-tarifario-reservas',
+        component: () => import('../views/TarifarioReservasView.vue'),
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'coordinador_eventos', 'coordinador_poa', 'encargado_contable'] },
+      },
+      {
+        path: 'tarifario/tarifas',
+        name: 'dashboard-tarifario-tarifas',
+        component: () => import('../views/TarifarioCatalogoView.vue'),
         meta: { roles: ['admin', 'sedede', 'personal_sedede', 'coordinador_eventos', 'coordinador_poa', 'encargado_contable'] },
       },
       {
@@ -146,6 +164,12 @@ const routes = [
         path: 'inventario/tipos-item',
         name: 'dashboard-inventario-tipos-item',
         component: () => import('../views/TiposItemView.vue'),
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'encargado_inventarios'] },
+      },
+      {
+        path: 'inventario/items',
+        name: 'dashboard-inventario-items',
+        component: () => import('../views/ItemsView.vue'),
         meta: { roles: ['admin', 'sedede', 'personal_sedede', 'encargado_inventarios'] },
       },
       {

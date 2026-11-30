@@ -480,6 +480,29 @@ onMounted(fetchEscenarios)
               <div>Oficial: <span class="font-mono font-bold text-slate-800">Bs. {{ formatMoney(esc.tarifa_partido_oficial || 200) }}</span></div>
             </div>
           </div>
+
+          <!-- Depósitos / Almacenes vinculados a este escenario -->
+          <div class="pt-2 border-t border-slate-200/80">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-slate-500 uppercase tracking-wider text-[10px]">Almacenes / Depósitos:</span>
+              <span class="text-[10px] font-semibold text-slate-600">{{ esc.almacenes?.length || 0 }} vinculados</span>
+            </div>
+            <div v-if="esc.almacenes && esc.almacenes.length > 0" class="flex flex-wrap gap-1.5">
+              <router-link
+                v-for="alm in esc.almacenes"
+                :key="alm.id"
+                :to="{ name: 'dashboard-inventario-existencias', query: { almacen_id: alm.id } }"
+                class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100"
+                :title="alm.responsable?.name ? `Responsable: ${alm.responsable.name}` : 'Ver stock en inventario'"
+              >
+                <span>📦 {{ alm.nombre }}</span>
+                <span class="text-[9px] text-indigo-600">→ Stock</span>
+              </router-link>
+            </div>
+            <p v-else class="text-[11px] italic text-slate-400">
+              Sin depósito físico asignado (<router-link to="/dashboard/inventario/almacenes" class="text-blue-600 hover:underline">Vincular en Almacenes</router-link>).
+            </p>
+          </div>
         </div>
       </div>
     </div>

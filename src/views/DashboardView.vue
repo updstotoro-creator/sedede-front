@@ -27,9 +27,19 @@ const titles = {
   'dashboard-deportistas': 'Deportistas',
   'dashboard-tramites': 'Trámites',
   'dashboard-escenarios': 'Escenarios',
-  'dashboard-tarifario': 'Tarifario',
+  'dashboard-tarifario': 'Tarifas',
+  'dashboard-tarifario-calendario': 'Calendario de Reservas',
+  'dashboard-tarifario-reservas': 'Reservas y Recibos',
+  'dashboard-tarifario-tarifas': 'Tarifas',
   'dashboard-calendario-anual': 'Calendario Anual',
   'dashboard-comunidades': 'Mancomunidades y Comunidades',
+  'dashboard-inventario-almacenes': 'Almacenes y Depósitos',
+  'dashboard-inventario-tipos-item': 'Familias de Ítems',
+  'dashboard-inventario-items': 'Catálogo de Ítems',
+  'dashboard-inventario-existencias': 'Existencias de Inventario',
+  'dashboard-inventario-lotes': 'Lotes de Inventario',
+  'dashboard-inventario-lotes-nuevo': 'Registrar Nuevo Lote',
+  'dashboard-inventario-movimientos': 'Movimientos (Kardex)',
   'dashboard-poa': 'Estructura POA',
   'dashboard-poa-dashboard': 'Dashboard de Ejecución POA',
   'dashboard-poa-planes': 'Planes Operativos Anuales (POA)',
@@ -954,7 +964,7 @@ watch(
                 <button @click="navTo('/dashboard/tramites')" class="px-3 py-1.5 rounded-lg text-white text-xs font-semibold backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all" style="background-color: rgba(255, 255, 255, 0.15);">
                   Trámites
                 </button>
-                <button @click="navTo('/dashboard/tarifario')" class="px-3 py-1.5 rounded-lg text-white text-xs font-semibold backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all" style="background-color: rgba(255, 255, 255, 0.15);">
+                <button @click="navTo('/dashboard/tarifario/reservas')" class="px-3 py-1.5 rounded-lg text-white text-xs font-semibold backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all" style="background-color: rgba(255, 255, 255, 0.15);">
                   Tarifario
                 </button>
                 <button @click="navTo('/dashboard/calendario-anual')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-red-50 transition-all" style="background-color: #ffffff; color: #7A0F1F;">
@@ -1052,6 +1062,55 @@ watch(
                   </div>
                 </div>
               </div>
+
+              <!-- Resumen Rápido de Inventario y Almacenes -->
+              <section
+                v-if="metrics?.kpis_inventario"
+                class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 class="text-xs font-bold uppercase tracking-widest text-slate-500">
+                      📦 Inventario y Almacenes en Tiempo Real
+                    </h4>
+                    <p class="text-xs text-slate-400">
+                      Estado consolidado de depósitos, artículos, mínimos y lotes próximos a vencer.
+                    </p>
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    <button @click="navTo('/dashboard/inventario/almacenes')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">Almacenes</button>
+                    <button @click="navTo('/dashboard/inventario/existencias')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Existencias</button>
+                    <button @click="navTo('/dashboard/inventario/lotes')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-50">Lotes</button>
+                    <button @click="navTo('/dashboard/inventario/movimientos')" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Kardex</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Almacenes</span>
+                    <div class="text-lg font-bold font-mono text-slate-800">{{ metrics.kpis_inventario.almacenes_activos }}</div>
+                  </div>
+                  <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Ítems con Stock</span>
+                    <div class="text-lg font-bold font-mono text-emerald-700">{{ metrics.kpis_inventario.con_stock }} / {{ metrics.kpis_inventario.items_activos }}</div>
+                  </div>
+                  <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Bajo Mínimo</span>
+                    <div class="text-lg font-bold font-mono" :class="metrics.kpis_inventario.bajo_minimo > 0 ? 'text-orange-600' : 'text-slate-700'">
+                      {{ metrics.kpis_inventario.bajo_minimo }}
+                    </div>
+                  </div>
+                  <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Lotes por Vencer</span>
+                    <div class="text-lg font-bold font-mono" :class="metrics.kpis_inventario.lotes_por_vencer > 0 ? 'text-amber-600' : 'text-slate-700'">
+                      {{ metrics.kpis_inventario.lotes_por_vencer }}
+                    </div>
+                  </div>
+                  <div class="rounded-lg border border-slate-100 bg-slate-50/70 p-3">
+                    <span class="text-[10px] font-bold uppercase text-slate-400">Movimientos (Mes)</span>
+                    <div class="text-lg font-bold font-mono text-indigo-700">{{ metrics.kpis_inventario.movimientos_mes }}</div>
+                  </div>
+                </div>
+              </section>
 
               <!-- Centro de Alertas -->
               <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -1191,7 +1250,7 @@ watch(
                     <span class="font-bold text-xs text-slate-800 group-hover:text-brand-700">Nuevo Trámite</span>
                   </button>
 
-                  <button @click="navTo('/dashboard/tarifario')" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 p-3 text-left transition-all group">
+                  <button @click="navTo('/dashboard/tarifario/reservas')" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 p-3 text-left transition-all group">
                     <span class="block text-base">💳</span>
                     <span class="font-bold text-xs text-slate-800 group-hover:text-brand-700">Cotizar Tarifario</span>
                   </button>

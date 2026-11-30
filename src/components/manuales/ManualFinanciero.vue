@@ -3,10 +3,9 @@
 // Solo la ve quien tiene acceso al Tarifario. La guía 2 cubre la reserva desde el lado del solicitante.
 
 const pestanas = [
-  { nombre: 'Calendario de Reservas', para: 'Ver la ocupación de cada escenario, registrar reservas y confirmarlas o liberarlas.' },
-  { nombre: 'Cotizador', para: 'Calcular el monto de un uso y emitir la orden de liquidación sin pasar por una reserva.' },
-  { nombre: 'Recibos', para: 'Cobrar las liquidaciones pendientes, emitir e imprimir recibos y registrar exenciones.' },
-  { nombre: 'Tarifas', para: 'Consultar el catálogo oficial de tarifas por escenario, tipo de usuario y concepto.' },
+  { nombre: 'Calendario', para: 'Ver la ocupación de cada escenario, registrar reservas (incluye Tarifa Solidaria Discapacidad y Vale Personal SEDEDE) y confirmarlas o liberarlas.' },
+  { nombre: 'Reservas (+ Cotizador)', para: 'Visualizar reservas y liquidaciones existentes, abrir el Cotizador oficial, cobrar recibos, registrar exenciones y emitir/imprimir Vales.' },
+  { nombre: 'Tarifas', para: 'Consultar el catálogo oficial de tarifas por escenario, tipo de usuario (incluye Tarifa Solidaria Discapacidad Bs. 0,00) y concepto.' },
 ]
 
 const estadosOrden = [
@@ -19,58 +18,58 @@ const pasos = [
   {
     id: 'financiero-reservas',
     titulo: 'Consultar la ocupación y registrar una reserva',
-    pantalla: 'Tarifario → Calendario de Reservas',
+    pantalla: 'Calendario (/dashboard/tarifario/calendario)',
     items: [
       'Elija la disciplina y el espacio. El calendario marca cada día como Libre, Pendiente o Reservado; «Ver Horarios» muestra las franjas de 06:00 a 22:00.',
-      'Pulse «+ Solicitar Reserva», o «+ Reservar» en una franja libre, y elija el tipo de solicitante: Particular (tarifa plena; pide nombre, C.I. y celular), Asociación Departamental Afiliada (tarifa formativa) o Club Deportivo Afiliado.',
+      'Pulse «+ Solicitar Reserva», o «+ Reservar» en una franja libre, y elija el tipo de solicitante: Particular, Persona con Discapacidad (Tarifa Solidaria — Bs. 0,00), Personal SEDEDE (Vale Institucional — Bs. 0,00), Asociación Departamental o Club Deportivo.',
       'Complete disciplina, fecha, turno (Día 06:00 a 18:00, o Noche 18:00 a 22:00 con recargo CESSA), hora de inicio entre los horarios libres, hora de fin y el concepto de uso.',
-      'Revise el monto al pie y pulse «Confirmar Reserva & Liquidación»: se crea la reserva y su orden de liquidación en estado PENDIENTE.',
+      'Revise el monto al pie y pulse «Confirmar Reserva & Liquidación»: las reservas generales crean liquidación PENDIENTE; Discapacidad y Personal SEDEDE nacen en estado EXENTO (Bs. 0,00).',
     ],
-    nota: 'Una reserva Pendiente se confirma con «✓ Aprobar» o «✓ Confirmar», y se rechaza con «✕ Liberar» o «✕ Rechazar & Liberar». Una ya aprobada se anula con «Cancelar & Liberar». El sistema pide confirmación antes de cambiar el estado.',
+    nota: 'Una reserva Pendiente se confirma con «✓ Aprobar» o «✓ Confirmar», y se rechaza con «✕ Liberar» o «✕ Rechazar & Liberar». Una ya aprobada se anula con «Cancelar & Liberar». Confirmar una reserva exenta conserva su estado EXENTO.',
   },
   {
     id: 'financiero-cotizador',
-    titulo: 'Cotizar y emitir una orden de liquidación',
-    pantalla: 'Tarifario → Cotizador',
+    titulo: 'Cotizar y emitir una orden de liquidación desde Reservas',
+    pantalla: 'Reservas → Botón «Abrir Cotizador» (/dashboard/tarifario/reservas)',
     items: [
       'Elija escenario, espacio, tipo de solicitante, concepto de uso y turno, e indique la duración en horas.',
       'Si el concepto se cobra como porcentaje de la taquilla (eventos con venta de entradas), ingrese el monto de taquilla declarado.',
-      'Pulse «Calcular Tarifa»: el desglose muestra el subtotal del alquiler, el recargo de iluminación nocturna y el total a cobrar.',
-      'Complete el nombre o razón social del solicitante (obligatorio) y su C.I. o NIT, y pulse «Emitir Orden de Liquidación». La orden queda PENDIENTE.',
+      'Pulse «Calcular Tarifa»: el desglose muestra el subtotal del alquiler, el recargo de iluminación nocturna y el total a cobrar (Bs. 0,00 en Tarifa Solidaria Discapacidad).',
+      'Complete el nombre o razón social del solicitante (obligatorio) y su C.I. o NIT, y pulse «Emitir Orden de Liquidación».',
     ],
   },
   {
     id: 'financiero-cobro',
-    titulo: 'Cobrar y emitir el recibo oficial',
-    pantalla: 'Tarifario → Recibos → «Cobrar» en una orden PENDIENTE',
+    titulo: 'Cobrar, emitir recibos oficiales e imprimir vales',
+    pantalla: 'Reservas (/dashboard/tarifario/reservas) → «Cobrar» o «🎫 Ver Vale»',
     items: [
-      'Elija el medio de pago: efectivo en caja, depósito bancario (BNB/Unión) o transferencia electrónica. En los dos últimos anote el número de comprobante.',
+      'En órdenes PENDIENTE pulse «Cobrar», elija el medio de pago (efectivo en caja, depósito bancario o transferencia electrónica) y anote el número de comprobante si aplica.',
       'Marque «Depósito verificado dentro de las 24 horas (SAFCO)» si ya comprobó que el dinero llegó a la cuenta fiscal dentro del plazo.',
-      'Pulse «Confirmar Pago & Emitir Recibo». La orden pasa a PAGADO.',
-      '«Ver Recibo» muestra el Recibo de Recaudación de Ingresos Propios, y «🖨️ Imprimir Recibo» lo imprime o lo guarda como PDF.',
+      'Pulse «Confirmar Pago & Emitir Recibo». La orden pasa a PAGADO; «Ver Recibo» muestra e imprime el Recibo de Recaudación de Ingresos Propios.',
+      'Para reservas de Personal SEDEDE, Tarifa Solidaria Discapacidad u órdenes en estado EXENTO, pulse «🎫 Ver Vale» para abrir e imprimir el Vale Oficial de Reserva / Exención.',
     ],
     nota: 'Una orden que ya tiene recibo no se puede cobrar dos veces.',
   },
   {
     id: 'financiero-exencion',
-    titulo: 'Registrar una exención',
-    pantalla: 'Tarifario → Recibos → «Exención» en una orden PENDIENTE',
+    titulo: 'Registrar una exención y aplicar Tarifa Solidaria',
+    pantalla: 'Reservas → «Exención» en una orden PENDIENTE',
     items: [
-      'Algunos usos están exentos por el artículo 12 de la RAG 011/2024, por ejemplo el fomento al deporte infanto-juvenil o un evento benéfico gubernamental sin fines de lucro.',
-      'La exención la recomienda el Director del SEDEDE y la autoriza la Máxima Autoridad Ejecutiva (MAE).',
-      'Escriba el motivo justificado y, en «Autorizado por», quién recomendó y quién autorizó. Pulse «Registrar Exención»: la orden pasa a EXENTO y no genera recibo.',
+      'Las reservas registradas como Persona con Discapacidad (Tarifa Solidaria — Bs. 0,00) o Personal SEDEDE (Vale Institucional) quedan automáticamente EXENTAS sin recargo CESSA.',
+      'También existen usos exentos por el artículo 12 de la RAG 011/2024 (fomento infanto-juvenil o eventos benéficos sin fines de lucro), autorizados por el Director del SEDEDE y la MAE.',
+      'Para exenciones manuales sobre órdenes pendientes, escriba el motivo y quién autorizó y pulse «Registrar Exención»: la orden pasa a EXENTO y habilita «🎫 Ver Vale».',
     ],
-    nota: 'Guarde el documento de autorización en el archivo físico de la unidad: el sistema registra el motivo y la autoridad, pero todavía no permite adjuntar el respaldo.',
+    nota: 'Para reservas con Tarifa Solidaria, el ciudadano debe presentar su carnet de discapacidad vigente al ingresar al escenario deportivo.',
   },
   {
     id: 'financiero-tarifas',
-    titulo: 'Leer los indicadores y consultar las tarifas',
-    pantalla: 'Tarifario → indicadores superiores y pestaña Tarifas',
+    titulo: 'Leer los indicadores y consultar el catálogo de Tarifas',
+    pantalla: 'Reservas (indicadores superiores) y Tarifas (/dashboard/tarifario/tarifas)',
     items: [
       'Recaudado (En Rango): lo cobrado en el periodo elegido (Desde/Hasta, Hoy, Este Mes o Todo).',
       'Por Cobrar (Pendientes): lo que suman las órdenes que todavía no tienen recibo.',
       'Depósitos 24h (SAFCO): si los cobros se depositaron dentro del plazo de 24 horas.',
-      'En Tarifas, cada recinto muestra su tarifa vigente; «+⚡CESSA» indica recargo nocturno, «🔍 Ver Matriz» muestra todas sus variantes aprobadas y «Cotizar» lo lleva al Cotizador.',
+      'En la vista Tarifas, cada recinto muestra su tarifa vigente (incluida la Tarifa Solidaria Bs. 0,00); «🔍 Ver Matriz» muestra todas sus variantes y «Cotizar» abre el Cotizador en Reservas con el recinto preseleccionado.',
     ],
   },
 ]
@@ -113,15 +112,15 @@ const glosario = [
           </p>
         </div>
         <router-link
-          to="/dashboard/tarifario"
+          to="/dashboard/tarifario/reservas"
           class="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white px-5 py-3 text-xs sm:text-sm font-bold transition shadow-sm shrink-0"
         >
-          <span>Ir al Tarifario</span>
+          <span>Ir a Reservas y Recibos</span>
           <span>➔</span>
         </router-link>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div v-for="p in pestanas" :key="p.nombre" class="rounded-xl bg-white border border-sky-200 p-3">
           <p class="text-xs font-bold text-sky-950">{{ p.nombre }}</p>
           <p class="text-[11px] text-sky-800 mt-0.5 leading-relaxed">{{ p.para }}</p>

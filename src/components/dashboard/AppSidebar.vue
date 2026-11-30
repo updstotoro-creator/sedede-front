@@ -71,6 +71,7 @@ const groups = computed(() => {
         links: [
           { to: '/dashboard/inventario/almacenes', label: 'Almacenes' },
           { to: '/dashboard/inventario/tipos-item', label: 'Familias de Ítems' },
+          { to: '/dashboard/inventario/items', label: 'Catálogo de Ítems' },
           { to: '/dashboard/inventario/existencias', label: 'Existencias' },
           { to: '/dashboard/inventario/lotes', label: 'Lotes de Inventario' },
           { to: '/dashboard/inventario/movimientos', label: 'Movimientos (Kardex)' },
@@ -103,7 +104,9 @@ const groups = computed(() => {
       {
         id: 'escenarios-tarifario',
         links: [
-          { to: '/dashboard/tarifario', label: 'Tarifario Institucional' },
+          { to: '/dashboard/tarifario/calendario', label: 'Calendario' },
+          { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
+          { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
         ]
       },
     ]
@@ -122,8 +125,10 @@ const groups = computed(() => {
       {
         id: 'escenarios-tarifario',
         links: [
-          { to: '/dashboard/escenarios', label: 'Escenarios Deportivos' },
-          { to: '/dashboard/tarifario', label: 'Tarifario' },
+          { to: '/dashboard/escenarios', label: 'Escenarios' },
+          { to: '/dashboard/tarifario/calendario', label: 'Calendario' },
+          { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
+          { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
           { to: '/dashboard/calendario-anual', label: 'Calendario Anual' },
         ]
       },
@@ -235,7 +240,9 @@ const groups = computed(() => {
         id: 'escenarios-tarifario',
         links: [
           { to: '/dashboard/escenarios', label: 'Escenarios' },
-          { to: '/dashboard/tarifario', label: 'Tarifario' },
+          { to: '/dashboard/tarifario/calendario', label: 'Calendario' },
+          { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
+          { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
         ]
       },
       {
@@ -260,6 +267,7 @@ const groups = computed(() => {
         links: [
           { to: '/dashboard/inventario/almacenes', label: 'Almacenes' },
           { to: '/dashboard/inventario/tipos-item', label: 'Familias de Ítems' },
+          { to: '/dashboard/inventario/items', label: 'Catálogo de Ítems' },
           { to: '/dashboard/inventario/existencias', label: 'Existencias' },
           { to: '/dashboard/inventario/lotes', label: 'Lotes de Inventario' },
           { to: '/dashboard/inventario/movimientos', label: 'Movimientos (Kardex)' },
@@ -310,7 +318,9 @@ const groups = computed(() => {
       id: 'escenarios-tarifario',
       links: [
         { to: '/dashboard/escenarios', label: 'Escenarios' },
-        { to: '/dashboard/tarifario', label: 'Tarifario' },
+        { to: '/dashboard/tarifario/calendario', label: 'Calendario' },
+        { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
+        { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
       ]
     },
     {
@@ -334,6 +344,7 @@ const groups = computed(() => {
       links: [
         { to: '/dashboard/inventario/almacenes', label: 'Almacenes' },
         { to: '/dashboard/inventario/tipos-item', label: 'Familias de Ítems' },
+        { to: '/dashboard/inventario/items', label: 'Catálogo de Ítems' },
         { to: '/dashboard/inventario/existencias', label: 'Existencias' },
         { to: '/dashboard/inventario/lotes', label: 'Lotes de Inventario' },
         { to: '/dashboard/inventario/movimientos', label: 'Movimientos (Kardex)' },

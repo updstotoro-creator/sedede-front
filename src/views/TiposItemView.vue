@@ -1,6 +1,7 @@
 <script setup>
-import { reactive, ref, computed } from 'vue'
+import { reactive, ref, computed, watch, onMounted } from 'vue'
 import { useInventarioStore } from '../stores/inventario'
+import { mensajeDeError } from '../utils/validaciones'
 
 const store = useInventarioStore()
 
@@ -13,9 +14,11 @@ const naturalezas = [
 const busqueda = ref('')
 const filtroNaturaleza = ref('')
 const filtroEstado = ref('')
-
 const showModal = ref(false)
 const editing = ref(null)
+const saving = ref(false)
+const errorMsg = ref('')
+
 const form = reactive({
   codigo: '',
   nombre: '',
@@ -24,6 +27,14 @@ const form = reactive({
   naturaleza: 'consumible',
   controla_lote: false,
   controla_vencimiento: false,
+})
+
+watch(() => form.controla_vencimiento, (val) => {
+  if (val) form.controla_lote = true
+})
+
+watch(() => form.controla_lote, (val) => {
+  if (!val) form.controla_vencimiento = false
 })
 
 const opcionesPadre = computed(() =>
@@ -43,6 +54,10 @@ const tiposFiltrados = computed(() => {
   })
 })
 
+onMounted(async () => {
+  await store.fetchTiposItem()
+})
+
 function esHijo(tipo) {
   return tipo.padre_id !== null && tipo.padre_id !== undefined
 }
@@ -59,19 +74,21 @@ function resetForm() {
 
 function openCreateModal() {
   editing.value = null
+  errorMsg.value = ''
   resetForm()
   showModal.value = true
 }
 
 function openEditModal(tipo) {
   editing.value = tipo
+  errorMsg.value = ''
   form.codigo = tipo.codigo
   form.nombre = tipo.nombre
   form.descripcion = tipo.descripcion ?? ''
   form.padre_id = tipo.padre_id ?? ''
   form.naturaleza = tipo.naturaleza
-  form.controla_lote = tipo.controla_lote
-  form.controla_vencimiento = tipo.controla_vencimiento
+  form.controla_lote = !!tipo.controla_lote
+  form.controla_vencimiento = !!tipo.controla_vencimiento
   showModal.value = true
 }
 
@@ -80,14 +97,35 @@ function closeModal() {
   editing.value = null
 }
 
-function submitForm() {
-  const payload = { ...form, padre_id: form.padre_id ? Number(form.padre_id) : null }
-  if (editing.value) {
-    store.updateTipoItem(editing.value.id, payload)
-  } else {
-    store.addTipoItem(payload)
+async function submitForm() {
+  saving.value = true
+  errorMsg.value = ''
+  try {
+    const payload = {
+      ...form,
+      padre_id: form.padre_id ? Number(form.padre_id) : null,
+      descripcion: form.descripcion.trim() || null,
+    }
+    if (editing.value) {
+      await store.updateTipoItem(editing.value.id, payload)
+    } else {
+      await store.addTipoItem(payload)
+    }
+    closeModal()
+  } catch (err) {
+    errorMsg.value = mensajeDeError(err, 'No se pudo guardar la familia de ítems')
+  } finally {
+    saving.value = false
   }
-  closeModal()
+}
+
+async function toggleEstado(tipo) {
+  errorMsg.value = ''
+  try {
+    await store.toggleTipoItemActivo(tipo)
+  } catch (err) {
+    errorMsg.value = mensajeDeError(err, 'No se pudo cambiar el estado de la familia')
+  }
 }
 
 const naturalezaBadge = (value) => {
@@ -103,11 +141,11 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
 </script>
 
 <template>
-  <div class="mx-auto max-w-7xl">
-    <div class="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center">
+  <div class="mx-auto max-w-7xl space-y-4">
+    <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
       <div>
-        <h1 class="text-2xl font-bold text-gray-800">Catálogo de Tipos de Ítem</h1>
-        <p class="text-sm text-gray-500">Categorías para clasificar los bienes de la sede</p>
+        <h1 class="text-2xl font-bold text-gray-800">Catálogo de Familias de Ítems</h1>
+        <p class="text-sm text-gray-500">Clasificación jerárquica de equipamiento, herramientas y consumibles (declara control de lote y vencimiento)</p>
       </div>
       <button
         class="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white shadow transition hover:bg-blue-700"
@@ -116,8 +154,12 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
           <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
         </svg>
-        Nuevo Tipo
+        Nueva Familia
       </button>
+    </div>
+
+    <div v-if="errorMsg && !showModal" class="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+      {{ errorMsg }}
     </div>
 
     <div class="flex flex-col justify-between gap-4 rounded-t-lg border-b border-gray-200 bg-white p-4 shadow-sm md:flex-row">
@@ -150,10 +192,16 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
             <th class="px-4 py-3 text-center font-semibold">Lote</th>
             <th class="px-4 py-3 text-center font-semibold">Vencimiento</th>
             <th class="px-4 py-3 text-center font-semibold">Estado</th>
-            <th class="px-4 py-3 text-center font-semibold">Acciones</th>
+            <th class="px-4 py-3 text-center font-semibold">Opciones</th>
           </tr>
         </thead>
         <tbody class="text-sm text-gray-700">
+          <tr v-if="store.loading && tiposFiltrados.length === 0">
+            <td colspan="7" class="px-4 py-8 text-center text-gray-400">Cargando familias...</td>
+          </tr>
+          <tr v-else-if="tiposFiltrados.length === 0">
+            <td colspan="7" class="px-4 py-8 text-center text-gray-400">No hay familias registradas.</td>
+          </tr>
           <tr
             v-for="tipo in tiposFiltrados"
             :key="tipo.id"
@@ -193,14 +241,21 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
               </span>
             </td>
             <td class="px-4 py-3 text-center">
-              <button class="mr-2 text-xs font-medium text-blue-600 hover:text-blue-800" @click="openEditModal(tipo)">Editar</button>
-              <button
-                class="text-xs font-medium"
-                :class="tipo.activo ? 'text-red-600 hover:text-red-800' : 'cursor-not-allowed text-gray-400'"
-                @click="tipo.activo && store.toggleTipoItemActivo(tipo.id)"
-              >
-                {{ tipo.activo ? 'Eliminar' : '—' }}
-              </button>
+              <div class="inline-flex flex-wrap justify-center gap-1.5">
+                <button
+                  class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                  @click="openEditModal(tipo)"
+                >
+                  Editar
+                </button>
+                <button
+                  class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
+                  :class="tipo.activo ? 'text-red-600 hover:bg-red-50' : 'text-teal-700 hover:bg-teal-50'"
+                  @click="toggleEstado(tipo)"
+                >
+                  {{ tipo.activo ? 'Desactivar' : 'Reactivar' }}
+                </button>
+              </div>
             </td>
           </tr>
         </tbody>
@@ -210,18 +265,16 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
       </div>
     </div>
 
-    <p class="mt-4 text-xs text-slate-400">
-      Vista funcional con datos en memoria — el backend aún no expone rutas para este módulo.
-    </p>
-
-    <!-- Modal crear/editar -->
     <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <div class="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
-        <h3 class="mb-4 font-display text-lg font-bold text-ink">{{ editing ? 'Editar tipo de ítem' : 'Nuevo tipo de ítem' }}</h3>
-        <form novalidate class="space-y-4" @submit.prevent="submitForm">
+        <h3 class="mb-4 font-display text-lg font-bold text-ink">{{ editing ? 'Editar familia de ítem' : 'Nueva familia de ítem' }}</h3>
+        <div v-if="errorMsg" class="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {{ errorMsg }}
+        </div>
+        <form class="space-y-4" @submit.prevent="submitForm">
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="mb-1 block text-xs font-semibold text-slate-600">Código</label>
+              <label class="mb-1 block text-xs font-semibold text-slate-600">Código *</label>
               <input v-model="form.codigo" type="text" class="input-field" required />
             </div>
             <div>
@@ -232,7 +285,7 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
             </div>
           </div>
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-600">Nombre</label>
+            <label class="mb-1 block text-xs font-semibold text-slate-600">Nombre *</label>
             <input v-model="form.nombre" type="text" class="input-field" required />
           </div>
           <div>
@@ -240,7 +293,7 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
             <input v-model="form.descripcion" type="text" class="input-field" />
           </div>
           <div>
-            <label class="mb-1 block text-xs font-semibold text-slate-600">Tipo padre (opcional)</label>
+            <label class="mb-1 block text-xs font-semibold text-slate-600">Familia padre (opcional)</label>
             <select v-model="form.padre_id" class="input-field">
               <option value="">— Ninguno (categoría raíz) —</option>
               <option v-for="opcion in opcionesPadre" :key="opcion.id" :value="opcion.id">{{ store.tipoRutaCompleta(opcion.id) }}</option>
@@ -258,7 +311,7 @@ const naturalezaLabel = (value) => naturalezas.find((n) => n.value === value)?.l
           </div>
           <div class="flex justify-end gap-3 pt-2">
             <button type="button" class="px-4 py-2 text-sm font-semibold text-slate-500" @click="closeModal">Cancelar</button>
-            <button type="submit" class="btn-primary">Guardar</button>
+            <button type="submit" :disabled="saving" class="btn-primary">{{ saving ? 'Guardando...' : 'Guardar' }}</button>
           </div>
         </form>
       </div>

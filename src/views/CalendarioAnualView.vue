@@ -6,6 +6,7 @@ import { asociacionService } from '../services/asociacionService'
 import { escenarioService } from '../services/escenarioService'
 import { deportistaService } from '../services/deportistaService'
 import { hoyISO, soloFecha } from '../utils/validaciones'
+import AlmacenMaterialesPanel from '../components/inventario/AlmacenMaterialesPanel.vue'
 
 const auth = useAuthStore()
 const isDeportista = computed(() => auth.user?.role?.nombre === 'deportista')
@@ -1176,6 +1177,13 @@ onMounted(async () => {
             <span class="block font-bold">Oficializado por SEDEDE:</span>
             <p class="mt-0.5">{{ new Date(selectedEventoDetail.fecha_oficializacion).toLocaleString('es-BO') }}</p>
           </div>
+
+          <AlmacenMaterialesPanel
+            v-if="selectedEventoDetail?.id && !isDeportista"
+            modo="calendario"
+            :entidad-id="selectedEventoDetail.id"
+            titulo="Materiales de Almacén para este Evento"
+          />
         </div>
 
         <!-- Botones de Acción según Rol -->

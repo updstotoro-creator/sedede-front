@@ -1,19 +1,48 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 import { asociacionService } from '../services/asociacionService'
 import { tramiteService } from '../services/tramiteService'
+import { inventarioService } from '../services/inventarioService'
+import { mensajeDeError } from '../utils/validaciones'
 
 const route = useRoute()
+const auth = useAuthStore()
 
 const asociacionId = route.params.asociacionId
 const asociacion = ref(null)
 const clubes = ref([])
 const deportistas = ref([])
 const tramites = ref([])
+const dotaciones = ref([])
+const inventarioItems = ref([])
+const inventarioAlmacenes = ref([])
+const inventarioLotes = ref([])
+const showDotacionModal = ref(false)
+const savingDotacion = ref(false)
+const dotacionError = ref('')
+const dotacionForm = reactive({
+  item_id: '',
+  almacen_id: '',
+  lote_id: '',
+  cantidad: 1,
+  club_id: '',
+  documento_numero: '',
+  observaciones: '',
+})
+const puedeRegistrarDotacion = computed(() =>
+  auth.can('almacenes.registrar_salida') || ['admin', 'sedede', 'encargado_inventarios'].includes(auth.user?.role?.nombre)
+)
+const itemDotacionSel = computed(() =>
+  inventarioItems.value.find((i) => Number(i.id) === Number(dotacionForm.item_id)) || null
+)
+const lotesDotacionItem = computed(() =>
+  inventarioLotes.value.filter((l) => l.activo && Number(l.item_id) === Number(dotacionForm.item_id))
+)
 const status = ref('loading')
 const errorMessage = ref('')
-const activeTab = ref('clubes') // 'clubes', 'deportistas', 'tramites'
+const activeTab = ref('clubes') // 'clubes', 'deportistas', 'tramites', 'dotaciones'
 
 // Filtros para Clubes
 const searchClub = ref('')
@@ -111,14 +140,74 @@ async function loadData() {
     asociacion.value = asocData
     clubes.value = clubesData
 
-    // Cargar deportistas y trámites en segundo plano
+    // Cargar deportistas, trámites y dotaciones en segundo plano
     cargarDeportistas()
     cargarTramites()
+    cargarDotaciones()
 
     status.value = 'idle'
   } catch (error) {
     status.value = 'error'
     errorMessage.value = error.response?.data?.error || 'Error al cargar los datos de la asociación.'
+  }
+}
+
+async function cargarDotaciones() {
+  try {
+    dotaciones.value = (await inventarioService.listAsociacionDotaciones(asociacionId)) || []
+  } catch (e) {
+    console.error('Error cargando dotaciones de almacén:', e)
+  }
+}
+
+async function openDotacionModal() {
+  dotacionError.value = ''
+  if (inventarioItems.value.length === 0) {
+    try {
+      const [its, alms, lts] = await Promise.all([
+        inventarioService.listItems({ activo: 1 }),
+        inventarioService.listAlmacenes({ activo: 1 }),
+        inventarioService.listLotes({ activo: 1 }),
+      ])
+      inventarioItems.value = its || []
+      inventarioAlmacenes.value = alms || []
+      inventarioLotes.value = lts || []
+    } catch {
+      // Sin permiso de catálogo
+    }
+  }
+  Object.assign(dotacionForm, {
+    item_id: inventarioItems.value[0]?.id ?? '',
+    almacen_id: inventarioAlmacenes.value[0]?.id ?? '',
+    lote_id: '',
+    cantidad: 1,
+    club_id: '',
+    documento_numero: '',
+    observaciones: '',
+  })
+  showDotacionModal.value = true
+}
+
+async function submitDotacionForm() {
+  savingDotacion.value = true
+  dotacionError.value = ''
+  try {
+    const payload = {
+      item_id: Number(dotacionForm.item_id),
+      almacen_id: Number(dotacionForm.almacen_id),
+      lote_id: dotacionForm.lote_id ? Number(dotacionForm.lote_id) : null,
+      cantidad: Number(dotacionForm.cantidad),
+      club_id: dotacionForm.club_id ? Number(dotacionForm.club_id) : null,
+      documento_numero: dotacionForm.documento_numero.trim() || null,
+      observaciones: dotacionForm.observaciones.trim() || null,
+    }
+    await inventarioService.registrarAsociacionDotacion(asociacionId, payload)
+    showDotacionModal.value = false
+    await cargarDotaciones()
+  } catch (err) {
+    dotacionError.value = mensajeDeError(err, 'No se pudo registrar la dotación de almacén')
+  } finally {
+    savingDotacion.value = false
   }
 }
 
@@ -424,6 +513,13 @@ onMounted(() => {
             @click="activeTab = 'tramites'"
           >
             📑 Trámites de Deportistas ({{ tramites.length }})
+          </button>
+          <button
+            class="pb-3 text-sm font-bold transition border-b-2 flex items-center gap-1.5"
+            :class="activeTab === 'dotaciones' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            @click="activeTab = 'dotaciones'"
+          >
+            📦 Dotaciones de Almacén ({{ dotaciones.length }})
           </button>
         </nav>
       </div>
@@ -761,6 +857,114 @@ onMounted(() => {
           </table>
         </div>
       </section>
+
+      <!-- PESTAÑA 4: DOTACIONES DE ALMACÉN EN ESPECIE -->
+      <section v-if="activeTab === 'dotaciones'" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-slate-500">
+            Entregas oficiales en especie registradas desde el Kardex de Almacenes para esta asociación o sus clubes afiliados.
+          </p>
+          <button
+            v-if="puedeRegistrarDotacion"
+            type="button"
+            class="btn-primary text-xs"
+            @click="openDotacionModal"
+          >
+            + Registrar Dotación desde Almacén
+          </button>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3">Fecha</th>
+                <th class="px-4 py-3">Destinatario</th>
+                <th class="px-4 py-3">Artículo</th>
+                <th class="px-4 py-3">Almacén Origen</th>
+                <th class="px-4 py-3 text-right">Cantidad</th>
+                <th class="px-4 py-3">Acta / Documento</th>
+                <th class="px-4 py-3">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs">
+              <tr v-for="dot in dotaciones" :key="dot.id" class="hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-mono text-slate-500">{{ String(dot.fecha ?? '').replace('T', ' ').slice(0, 16) }}</td>
+                <td class="px-4 py-3 font-semibold text-indigo-700">{{ dot.destinatario_etiqueta }}</td>
+                <td class="px-4 py-3">
+                  <div class="font-bold text-slate-900">{{ dot.item?.nombre ?? '—' }}</div>
+                  <div class="font-mono text-[10px] text-slate-400">{{ dot.item?.codigo }}</div>
+                </td>
+                <td class="px-4 py-3 text-slate-600">{{ dot.almacen?.nombre ?? '—' }}</td>
+                <td class="px-4 py-3 text-right font-bold text-slate-900">
+                  {{ Math.abs(Number(dot.cantidad)).toFixed(2) }} {{ dot.item?.unidad_medida }}
+                </td>
+                <td class="px-4 py-3 font-mono text-slate-700">{{ dot.documento_numero ?? '—' }}</td>
+                <td class="px-4 py-3 text-slate-500">{{ dot.observaciones ?? '—' }}</td>
+              </tr>
+              <tr v-if="!dotaciones.length">
+                <td colspan="7" class="px-4 py-12 text-center text-slate-400">
+                  No se han registrado entregas de material desde almacenes para esta asociación todavía.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Modal Registrar Dotación desde Almacén -->
+      <div v-if="showDotacionModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4 text-xs">
+          <h3 class="font-display text-lg font-bold text-ink">Registrar Dotación de Almacén</h3>
+          <div v-if="dotacionError" class="rounded border border-red-200 bg-red-50 px-3 py-2 text-red-700">{{ dotacionError }}</div>
+          <form class="space-y-3" @submit.prevent="submitDotacionForm">
+            <div>
+              <label class="mb-1 block font-semibold text-slate-600">Destinatario (Asociación o Club afiliado)</label>
+              <select v-model="dotacionForm.club_id" class="input-field text-xs">
+                <option value="">Asociación completa ({{ asociacion?.sigla || asociacion?.nombre }})</option>
+                <option v-for="c in clubes" :key="c.id" :value="c.id">Club: {{ c.nombre }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-600">Ítem *</label>
+              <select v-model="dotacionForm.item_id" class="input-field text-xs" required>
+                <option v-for="it in inventarioItems" :key="it.id" :value="it.id">{{ it.codigo }} — {{ it.nombre }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-600">Almacén Origen *</label>
+              <select v-model="dotacionForm.almacen_id" class="input-field text-xs" required>
+                <option v-for="a in inventarioAlmacenes" :key="a.id" :value="a.id">{{ a.nombre }}</option>
+              </select>
+            </div>
+            <div v-if="itemDotacionSel?.tipo?.controla_lote">
+              <label class="mb-1 block font-semibold text-slate-600">Lote</label>
+              <select v-model="dotacionForm.lote_id" class="input-field text-xs">
+                <option value="">FEFO automático</option>
+                <option v-for="l in lotesDotacionItem" :key="l.id" :value="l.id">{{ l.numero_lote }}</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="mb-1 block font-semibold text-slate-600">Cantidad *</label>
+                <input v-model.number="dotacionForm.cantidad" type="number" min="0.01" step="0.01" class="input-field text-xs" required />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-600">N° Acta / Comprobante</label>
+                <input v-model="dotacionForm.documento_numero" type="text" placeholder="DOT-2026-001" class="input-field text-xs" />
+              </div>
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-600">Observaciones</label>
+              <input v-model="dotacionForm.observaciones" type="text" class="input-field text-xs" />
+            </div>
+            <div class="flex justify-end gap-3 pt-2 border-t">
+              <button type="button" class="px-3 py-1.5 font-semibold text-slate-500" @click="showDotacionModal = false">Cancelar</button>
+              <button type="submit" :disabled="savingDotacion" class="btn-primary text-xs">{{ savingDotacion ? 'Registrando...' : 'Entregar desde Almacén' }}</button>
+            </div>
+          </form>
+        </div>
+      </div>
 
       <!-- Modal Crear / Editar Club -->
       <div v-if="showClubModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">

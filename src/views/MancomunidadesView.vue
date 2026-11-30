@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { mancomunidadService } from '../services/mancomunidadService'
 import { escenarioService } from '../services/escenarioService'
+import { inventarioService } from '../services/inventarioService'
 import { formatoFecha, errorPassword } from '../utils/validaciones'
 import PasswordRequisitos from '../components/common/PasswordRequisitos.vue'
 
@@ -155,6 +156,8 @@ function getEstadoIcon(estado) {
 }
 
 const showRecursoModal = ref(false)
+const inventarioItems = ref([])
+const inventarioAlmacenes = ref([])
 const recursoForm = reactive({
   id: null,
   codigo: '',
@@ -162,6 +165,8 @@ const recursoForm = reactive({
   categoria: 'implemento',
   unidad: 'unidad',
   descripcion: '',
+  item_id: '',
+  almacen_id: '',
   cantidad_disponible: 10,
 })
 
@@ -246,6 +251,16 @@ async function loadAll() {
     if (escRes.status === 'fulfilled') {
       const val = escRes.value
       escenarios.value = Array.isArray(val) ? val : (val?.data || [])
+    }
+
+    if (isSedede.value && auth.can('almacenes.ver')) {
+      Promise.allSettled([
+        inventarioService.listItems({ activo: 1 }),
+        inventarioService.listAlmacenes({ activo: 1 }),
+      ]).then(([itRes, almRes]) => {
+        if (itRes.status === 'fulfilled') inventarioItems.value = itRes.value || []
+        if (almRes.status === 'fulfilled') inventarioAlmacenes.value = almRes.value || []
+      })
     }
 
     // Si es usuario comunidad, establecer pestaña inicial y cargar su expediente
@@ -1053,18 +1068,53 @@ function openCreateRecurso() {
     categoria: 'implemento',
     unidad: 'unidad',
     descripcion: '',
+    item_id: '',
+    almacen_id: inventarioAlmacenes.value[0]?.id ?? '',
     cantidad_disponible: 20,
   })
   showRecursoModal.value = true
 }
 
+function openEditRecurso(rec) {
+  Object.assign(recursoForm, {
+    id: rec.id,
+    codigo: rec.codigo,
+    nombre: rec.nombre,
+    categoria: rec.categoria,
+    unidad: rec.unidad,
+    descripcion: rec.descripcion ?? '',
+    item_id: rec.item_id ?? '',
+    almacen_id: rec.almacen_id ?? (inventarioAlmacenes.value[0]?.id ?? ''),
+    cantidad_disponible: rec.cantidad_disponible ?? 0,
+  })
+  showRecursoModal.value = true
+}
+
+function onSelectInventarioRecurso() {
+  const it = inventarioItems.value.find((i) => Number(i.id) === Number(recursoForm.item_id))
+  if (it) {
+    if (!recursoForm.nombre.trim()) recursoForm.nombre = it.nombre
+    if (['unidad', 'kit', 'par', 'juego'].includes(it.unidad_medida)) {
+      recursoForm.unidad = it.unidad_medida
+    }
+    if (!recursoForm.almacen_id && inventarioAlmacenes.value.length) {
+      recursoForm.almacen_id = inventarioAlmacenes.value[0].id
+    }
+  }
+}
+
 async function saveRecurso() {
   try {
+    const payload = {
+      ...recursoForm,
+      item_id: recursoForm.item_id ? Number(recursoForm.item_id) : null,
+      almacen_id: recursoForm.item_id && recursoForm.almacen_id ? Number(recursoForm.almacen_id) : null,
+    }
     if (recursoForm.id) {
-      await mancomunidadService.updateRecurso(recursoForm.id, recursoForm)
+      await mancomunidadService.updateRecurso(recursoForm.id, payload)
       showNotice('Recurso actualizado')
     } else {
-      await mancomunidadService.createRecurso(recursoForm)
+      await mancomunidadService.createRecurso(payload)
       showNotice('Recurso creado en catálogo')
     }
     showRecursoModal.value = false
@@ -1891,13 +1941,18 @@ const getEstadoBadgeClass = (estado) => {
               <th class="px-5 py-3">Categoría</th>
               <th class="px-5 py-3">Unidad</th>
               <th class="px-5 py-3">Stock Disponible</th>
-              <th class="px-5 py-3 text-right">Estado</th>
+              <th class="px-5 py-3 text-right">Estado / Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr v-for="rec in recursos" :key="rec.id" class="hover:bg-slate-50/70 transition-colors">
               <td class="px-5 py-4 font-mono font-bold text-xs text-brand-700">{{ rec.codigo }}</td>
-              <td class="px-5 py-4 font-bold text-ink">{{ rec.nombre }}</td>
+              <td class="px-5 py-4">
+                <div class="font-bold text-ink">{{ rec.nombre }}</div>
+                <div v-if="rec.item && rec.almacen" class="mt-0.5 text-[11px] font-semibold text-indigo-700">
+                  🔗 Vinculado a Almacén: {{ rec.item.codigo }} ({{ rec.almacen.nombre }})
+                </div>
+              </td>
               <td class="px-5 py-4 text-xs">
                 <span class="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700 uppercase">
                   {{ rec.categoria }}
@@ -1907,10 +1962,17 @@ const getEstadoBadgeClass = (estado) => {
               <td class="px-5 py-4 font-mono font-bold text-base text-ink">
                 {{ rec.cantidad_disponible }}
               </td>
-              <td class="px-5 py-4 text-right">
+              <td class="px-5 py-4 text-right space-x-2">
                 <span class="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
                   Habilitado
                 </span>
+                <button
+                  type="button"
+                  class="rounded border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-blue-600 hover:bg-blue-50"
+                  @click="openEditRecurso(rec)"
+                >
+                  Editar
+                </button>
               </td>
             </tr>
           </tbody>
@@ -2886,8 +2948,25 @@ const getEstadoBadgeClass = (estado) => {
     <div v-if="showRecursoModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
       <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl text-xs space-y-3">
         <h3 class="font-display text-base font-bold text-ink">
-          Registrar Recurso de Apoyo Comunitario
+          {{ recursoForm.id ? 'Editar Recurso Comunitario' : 'Registrar Recurso de Apoyo Comunitario' }}
         </h3>
+        <div v-if="inventarioItems.length > 0" class="rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 space-y-2">
+          <label class="block font-bold text-indigo-900">Vincular a Ítem y Almacén Real (Recomendado)</label>
+          <select v-model="recursoForm.item_id" class="w-full rounded-lg border bg-white p-2 text-xs" @change="onSelectInventarioRecurso">
+            <option value="">— Sin vínculo (stock independiente) —</option>
+            <option v-for="it in inventarioItems" :key="it.id" :value="it.id">
+              {{ it.codigo }} — {{ it.nombre }}
+            </option>
+          </select>
+          <select v-if="recursoForm.item_id" v-model="recursoForm.almacen_id" class="w-full rounded-lg border bg-white p-2 text-xs">
+            <option v-for="al in inventarioAlmacenes" :key="al.id" :value="al.id">
+              Almacén: {{ al.nombre }}
+            </option>
+          </select>
+          <p v-if="recursoForm.item_id" class="text-[11px] text-indigo-700">
+            El stock disponible y cada entrega/anulación se sincronizarán automáticamente con el Kardex del almacén elegido.
+          </p>
+        </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Código</label>
           <input v-model="recursoForm.codigo" required type="text" class="w-full rounded-lg border p-2 font-mono" />
@@ -2911,7 +2990,7 @@ const getEstadoBadgeClass = (estado) => {
             <input v-model="recursoForm.unidad" required type="text" placeholder="unidad, kit, juego" class="w-full rounded-lg border p-2" />
           </div>
         </div>
-        <div>
+        <div v-if="!recursoForm.item_id && !recursoForm.id">
           <label class="block font-semibold text-slate-700 mb-1">Cantidad Inicial Disponible</label>
           <input v-model.number="recursoForm.cantidad_disponible" min="0" required type="number" class="w-full rounded-lg border p-2 font-bold" />
         </div>

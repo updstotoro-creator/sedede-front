@@ -39,6 +39,7 @@ const horasDisponibles = ref([])
 
 // Formulario de reserva
 const form = ref({
+  tipo_solicitante: 'Particular',
   solicitante_nombre: '',
   solicitante_ci: '',
   solicitante_telefono: '',
@@ -237,6 +238,7 @@ const calcularCotizacion = async () => {
     const data = await escenarioService.cotizarPublico({
       escenario_nombre: selectedEscenarioNombre.value,
       espacio: selectedEspacio.value,
+      tipo_solicitante: form.value.tipo_solicitante,
       duracion_horas: duracionHoras.value,
       turno: turnoCalculado.value,
     })
@@ -248,7 +250,12 @@ const calcularCotizacion = async () => {
   }
 }
 
-watch([() => form.value.hora_inicio, () => form.value.hora_fin], () => {
+watch([() => form.value.hora_inicio, () => form.value.hora_fin, () => form.value.tipo_solicitante], () => {
+  if (form.value.tipo_solicitante === 'Discapacidad' && form.value.concepto === 'Práctica deportiva recreativa / Particular') {
+    form.value.concepto = 'Uso Deportivo Inclusivo (Tarifa Solidaria)'
+  } else if (form.value.tipo_solicitante === 'Particular' && form.value.concepto === 'Uso Deportivo Inclusivo (Tarifa Solidaria)') {
+    form.value.concepto = 'Práctica deportiva recreativa / Particular'
+  }
   calcularCotizacion()
 })
 
@@ -294,6 +301,7 @@ const enviarReserva = async () => {
       escenario_nombre: selectedEscenarioNombre.value,
       espacio: selectedEspacio.value,
       escenario_id: espacioSeleccionadoObj.value?.id || null,
+      tipo_solicitante: form.value.tipo_solicitante,
       solicitante_nombre: form.value.solicitante_nombre.trim(),
       solicitante_ci: form.value.solicitante_ci.trim(),
       solicitante_telefono: form.value.solicitante_telefono.trim(),
@@ -551,7 +559,13 @@ const formatFecha = (d) => {
             </div>
 
             <div v-if="reservaCompletada.liquidacion" class="flex justify-between items-center pt-1.5">
-              <span class="text-slate-300 font-bold text-xs sm:text-sm">Total Oficial a Cancelar (RAG 011/2024):</span>
+              <span class="text-slate-300 font-bold text-xs sm:text-sm">
+                {{
+                  reservaCompletada.liquidacion.estado === 'EXENTO'
+                    ? 'Tarifa Aplicada (EXENTO — Tarifa Solidaria):'
+                    : 'Total Oficial a Cancelar (RAG 011/2024):'
+                }}
+              </span>
               <span class="font-mono font-extrabold text-base sm:text-lg text-emerald-400">
                 Bs. {{ Number(reservaCompletada.liquidacion.monto_total).toFixed(2) }}
               </span>
@@ -566,11 +580,14 @@ const formatFecha = (d) => {
             <p>
               1. Un funcionario responsable de la administración de escenarios verificará la solicitud en el sistema.
             </p>
-            <p>
+            <p v-if="reservaCompletada.liquidacion?.estado === 'EXENTO'">
+              2. Reserva acogida a <strong class="text-teal-300">Tarifa Solidaria para Persona con Discapacidad (Bs. 0,00)</strong>: no requiere depósito bancario. Presentar el carnet de discapacidad vigente al ingresar al escenario; coordinación por WhatsApp al <strong class="text-white underline">{{ reservaCompletada.solicitante_telefono }}</strong>.
+            </p>
+            <p v-else>
               2. Se comunicará con usted al celular <strong class="text-white underline">{{ reservaCompletada.solicitante_telefono }}</strong> para la confirmación de la reserva y coordinación del pago.
             </p>
             <p class="text-amber-200">
-              3. <strong>Liberación inmediata:</strong> En caso de rechazo o no concretarse el pago, el horario quedará automáticamente liberado en el sistema para otros solicitantes.
+              3. <strong>Liberación inmediata:</strong> En caso de rechazo o no concretarse el uso, el horario quedará automáticamente liberado en el sistema para otros solicitantes.
             </p>
           </div>
 
@@ -762,6 +779,20 @@ const formatFecha = (d) => {
               <p class="text-xs text-slate-400 mt-0.5">El personal del SEDEDE usará estos datos para contactarlo y confirmar.</p>
             </div>
 
+            <!-- Modalidad de Solicitante (Particular vs Tarifa Solidaria Discapacidad) -->
+            <div class="text-xs space-y-1.5">
+              <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">
+                Tipo de Tarifa / Solicitante
+              </label>
+              <select
+                v-model="form.tipo_solicitante"
+                class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-semibold text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+              >
+                <option value="Particular">👤 Particular / Público General (Tarifa RAG 011/2024)</option>
+                <option value="Discapacidad">♿ Persona con Discapacidad (Tarifa Solidaria — Bs. 0,00)</option>
+              </select>
+            </div>
+
             <!-- Rango Horario de la Reserva -->
             <div class="grid grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-700">
               <div>
@@ -788,15 +819,17 @@ const formatFecha = (d) => {
 
             <!-- TARJETA DE COTIZACIÓN OFICIAL SEGÚN RAG 011/2024 -->
             <div v-if="cotizacion" class="rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/90 border border-emerald-500/40 p-4 space-y-2.5 text-xs shadow-inner">
-              <div class="flex justify-between items-center">
-                <span class="font-bold text-emerald-300 uppercase tracking-wide text-[10px]">Tarifario Oficial RAG 011/2024</span>
+              <div class="flex justify-between items-center gap-2">
+                <span class="font-bold uppercase tracking-wide text-[10px]" :class="form.tipo_solicitante === 'Discapacidad' ? 'text-teal-300' : 'text-emerald-300'">
+                  {{ form.tipo_solicitante === 'Discapacidad' ? '♿ TARIFA SOLIDARIA — SIN COBRO' : 'Tarifario Oficial RAG 011/2024' }}
+                </span>
                 <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   {{ cotizacion.horas }} hora(s) (Turno {{ cotizacion.turno }})
                 </span>
               </div>
               <div class="space-y-1 font-mono text-[11px] text-slate-300 border-t border-emerald-800/40 pt-2">
                 <div class="flex justify-between">
-                  <span class="text-slate-400">Valor Base Particular por Hora:</span>
+                  <span class="text-slate-400">{{ form.tipo_solicitante === 'Discapacidad' ? 'Tarifa Solidaria por Hora:' : 'Valor Base Particular por Hora:' }}</span>
                   <span class="font-bold text-white">Bs. {{ Number(cotizacion.valor_por_hora).toFixed(2) }}</span>
                 </div>
                 <div class="flex justify-between">
@@ -809,9 +842,12 @@ const formatFecha = (d) => {
                 </div>
               </div>
               <div class="flex justify-between items-center border-t border-emerald-500/40 pt-2 text-sm">
-                <strong class="font-bold text-white">Total Presupuestado:</strong>
+                <strong class="font-bold text-white">{{ form.tipo_solicitante === 'Discapacidad' ? 'Total Solidario (EXENTO):' : 'Total Presupuestado:' }}</strong>
                 <strong class="font-mono text-base sm:text-lg font-extrabold text-emerald-400">Bs. {{ Number(cotizacion.total).toFixed(2) }}</strong>
               </div>
+              <p v-if="form.tipo_solicitante === 'Discapacidad'" class="text-[11px] text-teal-200 bg-teal-500/15 border border-teal-500/30 rounded-lg px-2.5 py-1.5">
+                Presentar carnet de discapacidad vigente al ingresar al escenario deportivo.
+              </p>
             </div>
 
             <!-- CAMPOS DEL FORMULARIO CIUDADANO -->
