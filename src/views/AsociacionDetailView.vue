@@ -11,6 +11,26 @@ const route = useRoute()
 const auth = useAuthStore()
 
 const asociacionId = route.params.asociacionId
+const isAsociacionRole = computed(() => ['asociacion', 'coordinador_asociacion'].includes(auth.user?.role?.nombre))
+const isSoloSeguimientoTramites = computed(() => ['asociacion', 'coordinador_asociacion', 'club'].includes(auth.user?.role?.nombre))
+const expandedClubIds = ref([])
+
+function isExpandedClub(clubId) {
+  return expandedClubIds.value.includes(clubId)
+}
+
+function toggleExpandClub(clubId) {
+  if (isExpandedClub(clubId)) {
+    expandedClubIds.value = expandedClubIds.value.filter((x) => x !== clubId)
+  } else {
+    expandedClubIds.value = [...expandedClubIds.value, clubId]
+  }
+}
+
+function deportistasForClub(club) {
+  const fromList = deportistas.value.filter((d) => Number(d.club_id) === Number(club.id))
+  return fromList.length ? fromList : (club.deportistas || [])
+}
 const asociacion = ref(null)
 const clubes = ref([])
 const deportistas = ref([])
@@ -403,7 +423,7 @@ onMounted(() => {
 
     <div v-else-if="asociacion" class="space-y-6">
       <!-- Breadcrumb y Encabezado Principal -->
-      <nav class="flex items-center gap-2 text-xs font-medium text-slate-500">
+      <nav v-if="!isAsociacionRole" class="flex items-center gap-2 text-xs font-medium text-slate-500">
         <router-link to="/dashboard/asociaciones" class="hover:text-brand-600 transition">Asociaciones Departamentales</router-link>
         <span>/</span>
         <span class="font-bold text-slate-800">{{ asociacion.nombre }}</span>
@@ -555,56 +575,113 @@ onMounted(() => {
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="club in clubesFiltrados" :key="club.id" class="hover:bg-slate-50/70 transition">
-                <td class="px-4 py-3">
-                  <div class="font-bold text-slate-900">{{ club.nombre }}</div>
-                  <div v-if="club.email" class="text-xs text-slate-400">✉️ {{ club.email }}</div>
-                </td>
-                <td class="px-4 py-3 font-semibold text-slate-700">
-                  {{ club.sigla || '—' }}
-                </td>
-                <td class="px-4 py-3 text-slate-600">
-                  <div class="font-medium text-slate-800">{{ club.personeria_juridica || 'En trámite' }}</div>
-                  <span
-                    class="inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase mt-0.5"
-                    :class="{
-                      'bg-emerald-100 text-emerald-800': club.estado_documentacion === 'vigente',
-                      'bg-amber-100 text-amber-800': club.estado_documentacion === 'en_tramite' || !club.estado_documentacion,
-                      'bg-red-100 text-red-800': club.estado_documentacion === 'observada'
-                    }"
-                  >
-                    {{ club.estado_documentacion === 'vigente' ? '✓ Doc. Aprobada' : (club.estado_documentacion === 'observada' ? '⚠️ Observada' : '⏳ En Trámite') }}
-                  </span>
-                </td>
-                <td class="px-4 py-3">
-                  <button
-                    class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 text-xs font-bold transition"
-                    @click="verDeportistasClub(club)"
-                  >
-                    👥 {{ club.deportistas?.length || deportistas.filter(d => Number(d.club_id) === Number(club.id)).length }} atletas →
-                  </button>
-                </td>
-                <td class="px-4 py-3">
-                  <span
-                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                    :class="club.activo ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 text-slate-500'"
-                  >
-                    {{ club.activo ? 'Afiliado' : 'Baja' }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 text-right space-x-2">
-                  <button class="text-xs font-semibold text-brand-600 hover:underline" @click="openEditClubModal(club)">
-                    Editar
-                  </button>
-                  <button
-                    v-if="club.activo"
-                    class="text-xs font-semibold text-red-600 hover:underline"
-                    @click="toggleActiveClub(club)"
-                  >
-                    Dar de Baja
-                  </button>
-                </td>
-              </tr>
+              <template v-for="club in clubesFiltrados" :key="club.id">
+                <tr class="hover:bg-slate-50/70 transition">
+                  <td class="px-4 py-3">
+                    <div class="font-bold text-slate-900">{{ club.nombre }}</div>
+                    <div v-if="club.email" class="text-xs text-slate-400">✉️ {{ club.email }}</div>
+                  </td>
+                  <td class="px-4 py-3 font-semibold text-slate-700">
+                    {{ club.sigla || '—' }}
+                  </td>
+                  <td class="px-4 py-3 text-slate-600">
+                    <div class="font-medium text-slate-800">{{ club.personeria_juridica || 'En trámite' }}</div>
+                    <span
+                      class="inline-block rounded px-2 py-0.5 text-[10px] font-bold uppercase mt-0.5"
+                      :class="{
+                        'bg-emerald-100 text-emerald-800': club.estado_documentacion === 'vigente',
+                        'bg-amber-100 text-amber-800': club.estado_documentacion === 'en_tramite' || !club.estado_documentacion,
+                        'bg-red-100 text-red-800': club.estado_documentacion === 'observada'
+                      }"
+                    >
+                      {{ club.estado_documentacion === 'vigente' ? '✓ Doc. Aprobada' : (club.estado_documentacion === 'observada' ? '⚠️ Observada' : '⏳ En Trámite') }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2.5 py-1 text-xs font-bold transition"
+                        @click="toggleExpandClub(club.id)"
+                      >
+                        <span>{{ isExpandedClub(club.id) ? '▼' : '▶' }}</span>
+                        <span>👥 {{ deportistasForClub(club).length }} atletas</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="text-[11px] font-semibold text-slate-500 hover:text-brand-600 underline"
+                        @click="verDeportistasClub(club)"
+                      >
+                        Ver en padrón →
+                      </button>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      :class="club.activo ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 text-slate-500'"
+                    >
+                      {{ club.activo ? 'Afiliado' : 'Baja' }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right space-x-2">
+                    <button class="text-xs font-semibold text-brand-600 hover:underline" @click="openEditClubModal(club)">
+                      Editar
+                    </button>
+                    <button
+                      v-if="club.activo"
+                      class="text-xs font-semibold text-red-600 hover:underline"
+                      @click="toggleActiveClub(club)"
+                    >
+                      Dar de Baja
+                    </button>
+                  </td>
+                </tr>
+                <tr v-if="isExpandedClub(club.id)" class="bg-slate-50/70">
+                  <td colspan="6" class="px-6 py-3 border-t border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-bold text-slate-700">
+                        Deportistas afiliados dentro de {{ club.nombre }}
+                      </span>
+                      <router-link
+                        :to="`/dashboard/asociaciones/${asociacion.id}/clubes/${club.id}`"
+                        class="text-xs font-bold text-brand-700 hover:underline"
+                      >
+                        Abrir Portal del Club →
+                      </router-link>
+                    </div>
+                    <div v-if="!deportistasForClub(club).length" class="text-xs text-slate-400 italic py-2">
+                      Este club aún no tiene deportistas registrados.
+                    </div>
+                    <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                      <div
+                        v-for="dep in deportistasForClub(club)"
+                        :key="dep.id"
+                        class="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                      >
+                        <div>
+                          <div class="font-bold text-slate-800">{{ dep.nombres }} {{ dep.apellidos }}</div>
+                          <div class="text-[11px] text-slate-400 font-mono">CI: {{ dep.ci }} · {{ dep.categoria || 'General' }}</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px]">
+                          <span
+                            class="rounded px-1.5 py-0.5 font-bold"
+                            :class="dep.estado_afiliacion_club === 'aceptado' ? 'bg-emerald-100 text-emerald-800' : (dep.estado_afiliacion_club === 'rechazado' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')"
+                          >
+                            Club: {{ dep.estado_afiliacion_club }}
+                          </span>
+                          <span
+                            class="rounded px-1.5 py-0.5 font-bold"
+                            :class="dep.estado_afiliacion_asociacion === 'aceptado' ? 'bg-emerald-100 text-emerald-800' : (dep.estado_afiliacion_asociacion === 'rechazado' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')"
+                          >
+                            Asoc: {{ dep.estado_afiliacion_asociacion }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </template>
               <tr v-if="!clubesFiltrados.length">
                 <td colspan="6" class="px-4 py-12 text-center text-slate-400">
                   No se encontraron clubes registrados en esta asociación con los criterios especificados.
@@ -1074,6 +1151,7 @@ onMounted(() => {
             </div>
             <div class="flex items-center gap-2">
               <button
+                v-if="!isSoloSeguimientoTramites"
                 class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold transition flex items-center gap-1 disabled:opacity-50"
                 :disabled="generandoPdf"
                 @click="imprimirChecklist"

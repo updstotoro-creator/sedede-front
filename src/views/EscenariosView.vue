@@ -1,6 +1,12 @@
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useAuthStore } from '../stores/auth'
 import { escenarioService } from '../services/escenarioService'
+
+const auth = useAuthStore()
+const puedeGestionarEscenarios = computed(
+  () => ['admin', 'sedede', 'coordinador_eventos'].includes(auth.user?.role?.nombre) || auth.can('escenarios.programar')
+)
 
 const escenarios = ref([])
 const isLoading = ref(true)
@@ -366,7 +372,7 @@ onMounted(fetchEscenarios)
         <h1 class="font-display text-2xl font-bold text-slate-800">Escenarios Deportivos</h1>
         <p class="text-xs text-slate-500 mt-1">Lista de escenarios, horarios y tarifas.</p>
       </div>
-      <button class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-all shadow flex items-center gap-2" @click="openCreateEscenarioModal">
+      <button v-if="puedeGestionarEscenarios" class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs transition-all shadow flex items-center gap-2" @click="openCreateEscenarioModal">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
@@ -408,10 +414,11 @@ onMounted(fetchEscenarios)
             <span class="rounded-xl bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 border border-slate-200">
               {{ esc.tiene_iluminacion ? '💡 Iluminación Nocturna' : '☀️ Solo Día' }}
             </span>
-            <button class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition-all" @click="openEditEscenarioModal(esc)">
+            <button v-if="puedeGestionarEscenarios" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition-all" @click="openEditEscenarioModal(esc)">
               ✏️ Editar Parámetros y Tarifas
             </button>
             <button
+              v-if="puedeGestionarEscenarios"
               class="px-2.5 py-1.5 text-xs font-semibold rounded-xl transition-all"
               :class="esc.activo ? 'bg-red-50 text-red-700 hover:bg-red-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
               @click="toggleActiveEscenario(esc)"

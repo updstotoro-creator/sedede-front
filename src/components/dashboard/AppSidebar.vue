@@ -135,14 +135,17 @@ const groups = computed(() => {
     ]
   }
 
-  // 6. Rol Asociaciones Deportivas: Asociaciones, Clubes, Trámites, Calendario
+  // 6. Rol Asociaciones Deportivas: Agrupación (Asociación -> Clubes -> Deportistas), Aprobación, Trámites (solo consulta), Calendario
   if (role === 'asociacion' || role === 'coordinador_asociacion') {
+    const asocHome = auth.user?.asociacion_id
+      ? `/dashboard/asociaciones/${auth.user.asociacion_id}`
+      : '/dashboard/aprobacion-deportistas'
     return [
       {
         id: 'resumen',
         standalone: true,
         links: [
-          { to: '/dashboard', label: 'Panel Asociación', exact: true },
+          { to: asocHome, label: 'Mi Asociación y Clubes', exact: true },
         ]
       },
       {
@@ -150,20 +153,21 @@ const groups = computed(() => {
         links: [
           { to: '/dashboard/aprobacion-deportistas', label: 'Aprobación de Deportistas' },
           { to: '/dashboard/clubes', label: 'Clubes Afiliados' },
+          { to: '/dashboard/deportistas', label: 'Deportistas' },
           { to: '/dashboard/calendario-anual', label: 'Calendario Anual' },
         ]
       },
       {
         id: 'deportistas-tramites',
         links: [
-          { to: '/dashboard/tramites', label: 'Gestión de Trámites' },
+          { to: '/dashboard/tramites', label: 'Seguimiento de Trámites' },
           { to: '/dashboard/escenarios', label: 'Consulta de Escenarios' },
         ]
       },
     ]
   }
 
-  // 7. Rol Club Deportivo: Mi Club, Aceptación de Deportistas, Documentación Legal, Trámites
+  // 7. Rol Club Deportivo: Mi Club, Aceptación de Deportistas, Documentación Legal, Seguimiento de Trámites
   if (role === 'club') {
     return [
       {
@@ -177,8 +181,8 @@ const groups = computed(() => {
         id: 'club-gestion',
         links: [
           { to: '/dashboard/mi-club', label: 'Personería & Documentos' },
-          { to: '/dashboard/deportistas', label: 'Padrón General Atletas' },
-          { to: '/dashboard/tramites', label: 'Trámites' },
+          { to: '/dashboard/deportistas', label: 'Mis Deportistas' },
+          { to: '/dashboard/tramites', label: 'Seguimiento de Trámites' },
         ]
       },
     ]

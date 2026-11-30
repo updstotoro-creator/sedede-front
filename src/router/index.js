@@ -250,7 +250,7 @@ const routes = [
         path: 'formacion/inscripciones',
         name: 'dashboard-formacion-inscripciones',
         component: () => import('../views/InscripcionEscuelasView.vue'),
-        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'entrenador', 'coordinador_asociacion', 'asociacion', 'club'] },
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'entrenador'] },
       },
       // Manuales de Usuario y Guías
       {
@@ -310,6 +310,19 @@ router.beforeEach(async (to) => {
   // Restricciones basadas en roles por ruta
   if (auth.isAuthenticated) {
     const role = auth.user?.role?.nombre
+
+    // Asociaciones y clubes no ven el resumen financiero global del SEDEDE (/dashboard)
+    if (to.name === 'dashboard') {
+      if (role === 'asociacion' || role === 'coordinador_asociacion') {
+        if (auth.user?.asociacion_id) {
+          return `/dashboard/asociaciones/${auth.user.asociacion_id}`
+        }
+        return { name: 'dashboard-aprobacion-deportistas' }
+      }
+      if (role === 'club') {
+        return { name: 'dashboard-mi-club' }
+      }
+    }
 
     // Rol comunidades: aislamiento absoluto a su módulo (permitiendo consultar los manuales de ayuda)
     if (role === 'comunidades' || role === 'representante_mancomunidad') {

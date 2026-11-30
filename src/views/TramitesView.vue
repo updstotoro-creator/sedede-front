@@ -19,6 +19,7 @@ import {
 
 const auth = useAuthStore()
 const isDeportista = computed(() => auth.user?.role?.nombre === 'deportista')
+const isSoloSeguimiento = computed(() => ['asociacion', 'coordinador_asociacion', 'club'].includes(auth.user?.role?.nombre))
 
 const tramites = ref([])
 const deportistas = ref([])
@@ -563,17 +564,17 @@ onMounted(async () => {
       <div>
         <div class="flex items-center gap-2">
           <span class="rounded bg-brand-100 px-2 py-0.5 font-bold text-brand-800 text-[11px]">
-            {{ isDeportista ? 'Portal del Atleta' : 'Gestión Departamental' }}
+            {{ isDeportista ? 'Portal del Atleta' : (isSoloSeguimiento ? 'Solo Consulta / Seguimiento' : 'Gestión Departamental') }}
           </span>
           <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
             17 Etapas Normativas
           </span>
         </div>
         <h1 class="font-display text-2xl font-bold text-brand-700 mt-1">
-          {{ isDeportista ? 'Mis Trámites y Solicitudes de Apoyo' : 'Trámites y Apoyos a Deportistas' }}
+          {{ isDeportista ? 'Mis Trámites y Solicitudes de Apoyo' : (isSoloSeguimiento ? 'Seguimiento de Trámites de Mis Deportistas' : 'Trámites y Apoyos a Deportistas') }}
         </h1>
         <p class="text-xs text-slate-500">
-          {{ isDeportista ? 'Consulta el avance en vivo de tus solicitudes o registra una nueva con requisitos digitales.' : 'Administración y seguimiento del flujo oficial de apoyos deportivos.' }}
+          {{ isDeportista ? 'Consulta el avance en vivo de tus solicitudes o registra una nueva con requisitos digitales.' : (isSoloSeguimiento ? 'Vista de solo lectura del flujo y la etapa actual de los trámites de sus deportistas.' : 'Administración y seguimiento del flujo oficial de apoyos deportivos.') }}
         </p>
       </div>
 
@@ -600,7 +601,7 @@ onMounted(async () => {
           <option value="17">Etapa 17: Archivo Digital y Rendición</option>
         </select>
 
-        <button class="btn-primary flex items-center gap-1.5 shadow-sm" @click="openCreateModal">
+        <button v-if="!isSoloSeguimiento" class="btn-primary flex items-center gap-1.5 shadow-sm" @click="openCreateModal">
           <span class="text-base font-bold">+</span>
           <span>Nueva Solicitud de Apoyo</span>
         </button>
@@ -707,7 +708,7 @@ onMounted(async () => {
       <div v-else>
         <div v-if="filteredTramitesList.length === 0" class="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
           <p class="text-slate-400 text-sm">No se encontraron trámites registrados con el filtro seleccionado.</p>
-          <button class="btn-primary mt-4 text-xs font-bold" @click="openCreateModal">
+          <button v-if="!isSoloSeguimiento" class="btn-primary mt-4 text-xs font-bold" @click="openCreateModal">
             + Iniciar Primera Solicitud de Apoyo
           </button>
         </div>
@@ -904,6 +905,7 @@ onMounted(async () => {
       <TramiteEtapaWorkspace
         :tramite="selectedTramite"
         :is-deportista="isDeportista"
+        :solo-lectura="isSoloSeguimiento"
         @updated="onTramiteUpdated"
         @back="viewMode = 'list'"
         @close="viewMode = 'list'"

@@ -1,12 +1,15 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../stores/auth'
 import { asociacionService } from '../services/asociacionService'
 import clubesService from '../services/clubesService'
 import PasswordRequisitos from '../components/common/PasswordRequisitos.vue'
 import { errorPassword } from '../utils/validaciones'
 
 const router = useRouter()
+const auth = useAuthStore()
+const isAsociacionUser = computed(() => ['asociacion', 'coordinador_asociacion'].includes(auth.user?.role?.nombre))
 const clubes = ref([])
 const asociaciones = ref([])
 const status = ref('idle')
@@ -146,10 +149,8 @@ async function loadData() {
   status.value = 'loading'
   errorMessage.value = ''
   try {
-    const rawUser = localStorage.getItem('user')
-    const user = rawUser ? JSON.parse(rawUser) : null
-    if (user?.role?.nombre === 'asociacion' && user?.asociacion_id && !filterAsociacion.value) {
-      filterAsociacion.value = String(user.asociacion_id)
+    if (isAsociacionUser.value && auth.user?.asociacion_id) {
+      filterAsociacion.value = String(auth.user.asociacion_id)
     }
 
     const [asoc, clbs] = await Promise.all([
@@ -168,7 +169,9 @@ async function loadData() {
 function openCreateModal() {
   editingClub.value = null
   resetForm()
-  form.asociacion_id = filterAsociacion.value || (asociaciones.value[0]?.id ?? '')
+  form.asociacion_id = (isAsociacionUser.value && auth.user?.asociacion_id)
+    ? auth.user.asociacion_id
+    : (filterAsociacion.value || (asociaciones.value[0]?.id ?? ''))
   showModal.value = true
 }
 
@@ -287,8 +290,8 @@ onMounted(loadData)
         class="input-field max-w-xs"
         placeholder="Buscar por nombre, sigla o asociación…"
       />
-      <select v-model="filterAsociacion" class="input-field max-w-xs">
-        <option value="">Todas las asociaciones</option>
+      <select v-model="filterAsociacion" class="input-field max-w-xs" :disabled="isAsociacionUser">
+        <option v-if="!isAsociacionUser" value="">Todas las asociaciones</option>
         <option v-for="a in asociaciones" :key="a.id" :value="String(a.id)">
           {{ a.nombre }}
         </option>
@@ -326,7 +329,9 @@ onMounted(loadData)
           >
             <td class="px-4 py-3">
               <div class="font-semibold text-ink">{{ club.nombre }}</div>
-              <div class="text-xs text-slate-500">Sigla: {{ club.sigla || '—' }}</div>
+              <div class="text-xs text-slate-500">
+                Sigla: {{ club.sigla || '—' }} · {{ club.deportistas_count ?? club.deportistas?.length ?? 0 }} atletas
+              </div>
             </td>
             <td class="px-4 py-3 text-slate-700">
               <div class="font-mono text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded inline-block">
@@ -457,7 +462,7 @@ onMounted(loadData)
         <form class="space-y-4 text-xs" @submit.prevent="submitForm">
           <div>
             <label class="mb-1 block text-xs font-semibold text-slate-600">Asociación *</label>
-            <select v-model="form.asociacion_id" class="input-field" required :disabled="saving || !!editingClub">
+            <select v-model="form.asociacion_id" class="input-field" required :disabled="saving || !!editingClub || isAsociacionUser">
               <option value="" disabled>Seleccione una asociación</option>
               <option v-for="a in asociaciones" :key="a.id" :value="a.id">{{ a.nombre }}</option>
             </select>

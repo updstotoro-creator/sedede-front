@@ -129,6 +129,8 @@ async function init() {
 
     if (selectedAsocId.value) {
       await cargarDatosAsociacion(selectedAsocId.value)
+    } else if (!isSededeOrAdmin.value) {
+      errorMessage.value = 'Su cuenta de asociación aún no está vinculada a una asociación departamental. Solicite al administrador asignar su asociación.'
     }
   } catch (err) {
     console.error('Error inicializando vista:', err)

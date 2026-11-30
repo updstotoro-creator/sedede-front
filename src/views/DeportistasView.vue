@@ -1,7 +1,13 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useAuthStore } from '../stores/auth'
 import { deportistaService } from '../services/deportistaService'
 import { asociacionService } from '../services/asociacionService'
+
+const auth = useAuthStore()
+const isAsociacionUser = computed(() => ['asociacion', 'coordinador_asociacion'].includes(auth.user?.role?.nombre))
+const isClubUser = computed(() => auth.user?.role?.nombre === 'club')
+const isDeportistaUser = computed(() => auth.user?.role?.nombre === 'deportista')
 
 const deportistas = ref([])
 const asociaciones = ref([])
@@ -118,6 +124,15 @@ async function fetchDeportistas(page = 1) {
 function openCreateModal() {
   editingDeportista.value = null
   resetForm()
+  if (isAsociacionUser.value && auth.user?.asociacion_id) {
+    form.asociacion_id = auth.user.asociacion_id
+  } else if (isClubUser.value && asociaciones.value.length > 0) {
+    const miAsoc = asociaciones.value[0]
+    form.asociacion_id = miAsoc.id
+    if (miAsoc.clubes?.[0]?.id) {
+      form.club_id = miAsoc.clubes[0].id
+    }
+  }
   showModal.value = true
 }
 
@@ -236,7 +251,7 @@ onMounted(() => {
           @keyup.enter="fetchDeportistas(1)"
         />
         <button class="btn-primary" @click="fetchDeportistas(1)">Buscar</button>
-        <button class="btn-primary bg-emerald-600 hover:bg-emerald-700 border-none" @click="openCreateModal">+ Registrar Atleta</button>
+        <button v-if="!isDeportistaUser" class="btn-primary bg-emerald-600 hover:bg-emerald-700 border-none" @click="openCreateModal">+ Registrar Atleta</button>
       </div>
     </div>
 
@@ -328,6 +343,7 @@ onMounted(() => {
 
                 <!-- 2. Baja / Activar (Baja Lógica) -->
                 <button
+                  v-if="!isDeportistaUser"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold hover:bg-white hover:shadow-2xs transition"
                   :class="d.activo ? 'text-rose-600 hover:text-rose-700' : 'text-teal-600 hover:text-teal-700'"
@@ -476,7 +492,7 @@ onMounted(() => {
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="mb-1 block text-xs font-semibold text-slate-600">Asociación Departamental *</label>
-                <select v-model="form.asociacion_id" class="input-field" required :disabled="saving">
+                <select v-model="form.asociacion_id" class="input-field" required :disabled="saving || isAsociacionUser || isClubUser">
                   <option value="" disabled>Seleccione Asociación...</option>
                   <option v-for="asoc in asociaciones" :key="asoc.id" :value="asoc.id">
                     {{ asoc.nombre }}
@@ -486,7 +502,7 @@ onMounted(() => {
 
               <div>
                 <label class="mb-1 block text-xs font-semibold text-slate-600">Club Deportivo Afiliado</label>
-                <select v-model="form.club_id" class="input-field" :disabled="saving || !form.asociacion_id">
+                <select v-model="form.club_id" class="input-field" :disabled="saving || !form.asociacion_id || isClubUser">
                   <option value="">Independiente / Ninguno</option>
                   <option v-for="club in clubesParaAsociacion" :key="club.id" :value="club.id">
                     {{ club.nombre }} {{ club.sigla ? `(${club.sigla})` : '' }}

@@ -14,6 +14,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  soloLectura: {
+    type: Boolean,
+    default: false,
+  },
 })
 
 const emit = defineEmits(['updated', 'close', 'back'])
@@ -29,9 +33,14 @@ const userRole = computed(() => {
   }
 })
 
+// Asociaciones y clubes únicamente consultan el flujo y etapa del trámite sin botones de control
+const esSoloSeguimiento = computed(() => {
+  return props.soloLectura || ['asociacion', 'coordinador_asociacion', 'club'].includes(userRole.value)
+})
+
 // Solo personal oficial del SEDEDE y administradores tienen facultad de avanzar o dictaminar
 const esPersonalSedede = computed(() => {
-  return ['admin', 'sedede', 'personal_sedede', 'director', 'tecnico_sedede', 'encargado_contable'].includes(userRole.value)
+  return !esSoloSeguimiento.value && ['admin', 'sedede', 'personal_sedede', 'director', 'tecnico_sedede', 'encargado_contable'].includes(userRole.value)
 })
 
 const showGuiaProceso = ref(false)
@@ -735,6 +744,7 @@ function getResumenEtapa(num) {
 
         <div class="flex items-center gap-2">
           <button
+            v-if="!esSoloSeguimiento"
             type="button"
             class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1 text-xs font-bold transition flex items-center gap-1 border border-slate-200 disabled:opacity-50"
             :disabled="generandoPdf"
@@ -803,8 +813,100 @@ function getResumenEtapa(num) {
     <!-- CONTENIDO ESPECÍFICO DE CADA ETAPA (VISTAS OFICIALES)    -->
     <!-- ======================================================== -->
 
+    <!-- VISTA DE SOLO LECTURA PARA ASOCIACIONES Y CLUBES (TODAS LAS ETAPAS, SIN BOTONES DE ACCIÓN) -->
+    <div v-if="esSoloSeguimiento" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span class="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-800">
+            Paso {{ viewingEtapa }} de 17 · Seguimiento Solo Lectura
+          </span>
+          <h4 class="text-base font-display font-bold text-slate-900 mt-1">
+            {{ ETAPAS_PROCEDIMIENTO.find(e => e.numero === viewingEtapa)?.nombre }}
+          </h4>
+          <p class="text-xs text-slate-500">
+            Área / Responsable en SEDEDE: <strong class="text-slate-800">{{ ETAPAS_PROCEDIMIENTO.find(e => e.numero === viewingEtapa)?.unidad }}</strong>
+          </p>
+        </div>
+        <span
+          class="rounded-full px-3 py-1 text-xs font-bold"
+          :class="{
+            'bg-emerald-100 text-emerald-800': viewingEtapa < tramite.etapa_actual || (viewingEtapa === tramite.etapa_actual && tramiteConcluido),
+            'bg-amber-100 text-amber-900 border border-amber-300 font-extrabold': viewingEtapa === tramite.etapa_actual && !tramiteConcluido,
+            'bg-slate-100 text-slate-500': viewingEtapa > tramite.etapa_actual
+          }"
+        >
+          {{ estadoDeEtapa(viewingEtapa) }}
+        </span>
+      </div>
+
+      <div class="rounded-xl border p-4 text-xs" :class="viewingEtapa === tramite.etapa_actual ? 'bg-amber-50/60 border-amber-200 text-amber-950' : 'bg-slate-50 border-slate-200 text-slate-700'">
+        <div class="flex items-start gap-3">
+          <span class="text-2xl">{{ ETAPAS_PROCEDIMIENTO.find(e => e.numero === viewingEtapa)?.icon }}</span>
+          <div>
+            <p class="font-bold text-sm" v-if="viewingEtapa === tramite.etapa_actual && tramiteConcluido">
+              Esta etapa final fue completada y el trámite quedó cerrado en SEDEDE.
+            </p>
+            <p class="font-bold text-sm" v-else-if="viewingEtapa === tramite.etapa_actual">
+              El trámite del deportista se encuentra actualmente en esta etapa ({{ ETAPAS_PROCEDIMIENTO.find(e => e.numero === viewingEtapa)?.rol }}).
+            </p>
+            <p class="font-bold text-sm" v-else-if="viewingEtapa < tramite.etapa_actual">
+              Esta etapa ya fue completada en el flujo oficial.
+            </p>
+            <p class="font-bold text-sm text-slate-500" v-else>
+              Etapa posterior en espera de avance de las etapas previas.
+            </p>
+            <p class="text-xs mt-1 opacity-90">
+              Consulta informativa únicamente: su asociación o club solo visualiza el flujo y el estado actual del trámite.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="datosEtapas['etapa_' + viewingEtapa]" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-600">Registro Emitido en la Etapa:</h5>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div v-for="(val, key) in datosEtapas['etapa_' + viewingEtapa]" :key="key" class="p-2 bg-white rounded border border-slate-200">
+            <span class="text-slate-400 block uppercase text-[10px] font-bold">{{ etiquetaCampo(key) }}</span>
+            <span class="font-semibold text-slate-800">{{ valorLegible(key, val) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="tramite.requisitos?.length" class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-600">Estado de Requisitos del Expediente:</h5>
+        <div class="divide-y divide-slate-100 text-xs">
+          <div v-for="req in tramite.requisitos" :key="req.id" class="py-1.5 flex items-center justify-between gap-2">
+            <span class="font-medium text-slate-700">{{ req.requisito_nombre }}</span>
+            <span
+              class="rounded px-2 py-0.5 text-[10px] font-bold"
+              :class="{
+                'bg-emerald-100 text-emerald-800': req.estado_validacion === 'Valido' || req.estado_validacion === 'Subsanado',
+                'bg-amber-100 text-amber-800': req.estado_validacion === 'Observado',
+                'bg-slate-100 text-slate-600': req.estado_validacion === 'Pendiente'
+              }"
+            >
+              {{ req.estado_validacion }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="tramite.derivaciones?.length" class="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
+        <h5 class="text-xs font-bold uppercase tracking-wider text-slate-600">Historial de Derivaciones:</h5>
+        <div class="space-y-1.5 text-xs">
+          <div v-for="der in tramite.derivaciones" :key="der.id" class="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
+            <div class="flex items-center justify-between font-semibold text-slate-600">
+              <span>Paso {{ der.etapa_origen }} → Paso {{ der.etapa_destino }} · {{ der.unidad_destino }}</span>
+              <span class="text-[11px] font-mono">{{ formatoFecha(der.created_at) }}</span>
+            </div>
+            <div class="text-slate-800 font-medium mt-0.5">{{ der.accion }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- VISTA EXCLUSIVA PARA EL DEPORTISTA EN ETAPAS INTERNAS DEL SEDEDE (2-4, 6-17) -->
-    <div v-if="isDeportista && viewingEtapa !== 1 && viewingEtapa !== 5" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+    <div v-else-if="isDeportista && viewingEtapa !== 1 && viewingEtapa !== 5" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
           <span class="rounded bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-800">
@@ -1944,6 +2046,7 @@ function getResumenEtapa(num) {
             👁️ Modo Seguimiento: El avance y dictamen de etapas es facultad exclusiva del SEDEDE
           </span>
           <button
+            v-if="!esSoloSeguimiento"
             type="button"
             class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold transition flex items-center gap-1 border border-slate-300 disabled:opacity-50"
             :disabled="generandoPdf"

@@ -14,6 +14,7 @@ const auth = useAuthStore()
 
 const isDeportista = computed(() => auth.user?.role?.nombre === 'deportista')
 const isClub = computed(() => auth.user?.role?.nombre === 'club')
+const isAsociacion = computed(() => ['asociacion', 'coordinador_asociacion'].includes(auth.user?.role?.nombre))
 
 const titles = {
   dashboard: 'Resumen',
@@ -379,6 +380,14 @@ function navTo(path) {
 onMounted(() => {
   if (isDeportista.value) {
     fetchDeportistaData()
+  } else if (isAsociacion.value) {
+    router.replace(
+      auth.user?.asociacion_id
+        ? `/dashboard/asociaciones/${auth.user.asociacion_id}`
+        : { name: 'dashboard-aprobacion-deportistas' }
+    )
+  } else if (isClub.value) {
+    router.replace({ name: 'dashboard-mi-club' })
   } else {
     fetchMetrics()
   }
