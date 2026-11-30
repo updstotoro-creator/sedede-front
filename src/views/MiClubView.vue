@@ -254,7 +254,7 @@ onMounted(() => {
             type="button"
             @click="showNuevoAtletaModal = true"
             class="px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-red-50 transition-all flex items-center gap-1.5"
-            style="background-color: #ffffff; color: #7A0F1F;"
+            style="background-color: #FAF8F3; color: #7A0F1F;"
           >
             <span class="font-black text-sm">+</span>
             <span>Afiliar Deportista</span>

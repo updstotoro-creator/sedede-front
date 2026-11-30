@@ -364,7 +364,7 @@ function initials(name) {
 </script>
 
 <template>
-  <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white shadow-sm z-30">
+  <aside class="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-stone-200 bg-surface shadow-sm z-30">
     <!-- Header del Sidebar con Logo SEDEDE -->
     <div class="shrink-0 flex items-center gap-3 border-b border-slate-100 px-5 py-5">
       <img :src="logo" alt="Logo SEDEDE" class="h-10 w-10 object-contain" />
@@ -422,7 +422,7 @@ function initials(name) {
     </nav>
 
     <!-- Usuario Autenticado & Cierre de Sesión (Fijo en la base de la barra lateral, debajo del nav) -->
-    <div class="shrink-0 border-t border-slate-100 px-4 py-4 bg-white">
+    <div class="shrink-0 border-t border-stone-200/80 px-4 py-4 bg-surface">
       <div class="mb-3 flex items-center gap-3">
         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white shadow-sm">
           {{ initials(auth.user?.name) }}

@@ -42,7 +42,7 @@ onBeforeUnmount(() => window.removeEventListener('resize', actualizar))
 </script>
 
 <template>
-  <section id="escenarios" class="bg-paper py-16 md:py-20">
+  <section id="escenarios" class="bg-bone border-b border-stone-200/80 py-16 md:py-20">
     <div class="mx-auto max-w-6xl px-6">
       <div class="flex items-end justify-between gap-4">
         <div>

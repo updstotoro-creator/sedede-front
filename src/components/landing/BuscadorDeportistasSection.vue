@@ -63,7 +63,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section id="buscador" class="bg-white py-20 border-b border-slate-100">
+  <section id="buscador" class="bg-paper py-20 border-b border-stone-200/80">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <!-- Encabezado de la Sección -->
       <div class="max-w-3xl">

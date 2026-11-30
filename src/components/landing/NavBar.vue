@@ -18,7 +18,7 @@ const links = [
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100">
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur-md shadow-sm border-b border-stone-200/90">
     <div class="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-2.5">
       <!-- Logo -->
       <a href="#inicio" class="flex items-center gap-2.5 shrink-0">
@@ -98,7 +98,7 @@ const links = [
     </div>
 
     <!-- Menú Desplegable Móvil -->
-    <div v-if="open" class="border-t border-slate-100 px-6 py-4 md:hidden bg-white shadow-lg space-y-3">
+    <div v-if="open" class="border-t border-stone-200 px-6 py-4 md:hidden bg-paper shadow-lg space-y-3">
       <div class="flex flex-col space-y-2">
         <a
           v-for="link in links"

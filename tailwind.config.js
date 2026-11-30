@@ -1,3 +1,5 @@
+import colors from 'tailwindcss/colors'
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{vue,js,ts,jsx,tsx}'],
@@ -16,9 +18,35 @@ export default {
         },
         navyflag: '#1E3A8A', // azul de detalle (franja bandera)
         ink: '#1F2937',
-        paper: '#F4F1EA',   // blanco hueso / marfil cálido de fondo general
-        bone: '#ECE8DF',    // contraste suave secundario en marfil
-        surface: '#FCFBF8', // blanco cálido para tarjetas y paneles
+        paper: '#F2EFE7',   // blanco hueso / marfil cálido de fondo general
+        bone: '#EAE5D9',    // contraste suave secundario en marfil
+        surface: '#FAF8F3', // blanco cálido para tarjetas y paneles
+      },
+      backgroundColor: {
+        white: '#FAF8F3',
+        slate: {
+          ...colors.slate,
+          50: '#F2EFE7',
+          100: '#EAE5D9',
+        },
+        gray: {
+          ...colors.gray,
+          50: '#F2EFE7',
+          100: '#EAE5D9',
+        },
+      },
+      gradientColorStops: {
+        white: '#FAF8F3',
+        slate: {
+          ...colors.slate,
+          50: '#F2EFE7',
+          100: '#EAE5D9',
+        },
+        gray: {
+          ...colors.gray,
+          50: '#F2EFE7',
+          100: '#EAE5D9',
+        },
       },
       fontFamily: {
         display: ['"Libre Franklin"', 'sans-serif'],

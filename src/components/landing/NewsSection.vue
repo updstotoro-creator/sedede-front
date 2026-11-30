@@ -7,7 +7,7 @@ const news = [
 </script>
 
 <template>
-  <section id="noticias" class="bg-brand-50/60 px-6 py-20">
+  <section id="noticias" class="bg-bone border-b border-stone-200/80 px-6 py-20">
     <div class="mx-auto max-w-7xl">
       <h2 class="mb-10 font-display text-3xl font-bold text-brand-700">Noticias y Actualizaciones</h2>
       <div class="grid gap-6 md:grid-cols-3">

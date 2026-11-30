@@ -261,7 +261,7 @@ const resetFormulario = () => {
 </script>
 
 <template>
-  <section id="reservas-publicas" class="py-20 bg-gradient-to-b from-slate-50 via-white to-slate-50 border-t border-slate-200">
+  <section id="reservas-publicas" class="py-20 bg-paper border-t border-stone-200/80">
     <div class="mx-auto max-w-7xl px-6">
       
       <!-- ENCABEZADO INSTITUCIONAL -->

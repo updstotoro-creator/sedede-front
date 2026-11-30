@@ -414,7 +414,7 @@ watch(
 
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Header Superior Limpio Fijo -->
-      <header class="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white px-8 py-4 shadow-sm">
+      <header class="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-surface/95 backdrop-blur-sm px-8 py-4 shadow-sm">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wide text-brand-700">SEDEDE CHUQUISACA</p>
           <h1 class="font-display text-xl font-bold text-slate-900">
@@ -492,7 +492,7 @@ watch(
                 <button
                   @click="navTo('/dashboard/tramites')"
                   class="px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-red-50 transition-all flex items-center gap-1.5"
-                  style="background-color: #ffffff; color: #7A0F1F;"
+                  style="background-color: #FAF8F3; color: #7A0F1F;"
                 >
                   <span class="font-black text-sm">+</span>
                   <span>Nueva Solicitud de Apoyo</span>
@@ -949,7 +949,7 @@ watch(
                 <button
                   @click="navTo('/dashboard/mi-club')"
                   class="px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-red-50 transition-all flex items-center gap-1.5"
-                  style="background-color: #ffffff; color: #7A0F1F;"
+                  style="background-color: #FAF8F3; color: #7A0F1F;"
                 >
                   <span>🏛️ Acceder a Mi Club & Personería</span>
                 </button>
@@ -976,7 +976,7 @@ watch(
                 <button @click="navTo('/dashboard/tarifario/reservas')" class="px-3 py-1.5 rounded-lg text-white text-xs font-semibold backdrop-blur-sm border border-white/20 hover:bg-white/20 transition-all" style="background-color: rgba(255, 255, 255, 0.15);">
                   Tarifario
                 </button>
-                <button @click="navTo('/dashboard/calendario-anual')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-red-50 transition-all" style="background-color: #ffffff; color: #7A0F1F;">
+                <button @click="navTo('/dashboard/calendario-anual')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shadow-sm hover:bg-red-50 transition-all" style="background-color: #FAF8F3; color: #7A0F1F;">
                   Calendario Anual
                 </button>
               </div>

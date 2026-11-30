@@ -170,7 +170,7 @@ const closeDetailModal = () => {
 </script>
 
 <template>
-  <section id="calendario" class="relative overflow-hidden bg-slate-50 py-20">
+  <section id="calendario" class="relative overflow-hidden bg-paper py-20">
     <!-- Ancla alternativa compatible con links previos -->
     <div id="eventos" class="absolute -top-10 left-0"></div>
 

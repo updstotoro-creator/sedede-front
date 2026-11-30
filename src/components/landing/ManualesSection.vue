@@ -2,7 +2,7 @@
 </script>
 
 <template>
-  <section id="manuales" class="py-16 sm:py-20 bg-slate-100/70 border-t border-slate-200">
+  <section id="manuales" class="py-16 sm:py-20 bg-paper border-b border-stone-200/80">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <!-- Encabezado de la Sección -->
       <div class="text-center max-w-3xl mx-auto space-y-3 mb-12">

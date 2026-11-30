@@ -163,7 +163,7 @@ function imprimirManual() {
 </script>
 
 <template>
-  <div :class="esVistaPublica ? 'min-h-screen bg-slate-50 text-slate-800' : 'text-slate-800'">
+  <div :class="esVistaPublica ? 'min-h-screen bg-paper text-ink' : 'text-ink'">
     <!-- Encabezado Institucional Limpio -->
     <header
       class="bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white shadow-md border-b border-brand-950/20"

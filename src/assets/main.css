@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply bg-paper text-ink antialiased; }
+  html, body { @apply bg-paper text-ink antialiased; }
   h1, h2, h3 { @apply font-display; }
 }
 

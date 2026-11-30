@@ -77,7 +77,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section id="ranking" class="relative bg-gradient-to-b from-white via-slate-50/50 to-white py-20 border-b border-slate-100">
+  <section id="ranking" class="relative bg-paper py-20 border-y border-stone-200/80">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <!-- Encabezado Principal -->
       <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pb-6 border-b border-slate-200">
