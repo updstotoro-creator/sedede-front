@@ -4,7 +4,7 @@ import { escenarioService } from '../services/escenarioService'
 import { deportistaService } from '../services/deportistaService'
 import { useAuthStore } from '../stores/auth'
 import logo from '../assets/images/logo-sedede.png'
-import logoUpdsFondoOscuro from '../assets/images/upds/upds-sucre-color-fondo-oscuro.png'
+import logoUpdsColor from '../assets/images/upds/upds-sucre-color.png'
 import { URL_UPDS_SUCRE } from '../config/institucional'
 import {
   errorCI,
@@ -406,40 +406,40 @@ const formatFecha = (d) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-900/95 py-8 px-4 sm:px-6 lg:px-8 text-slate-100 font-sans selection:bg-brand-500 selection:text-white">
+  <div class="min-h-screen bg-paper border-t-4 border-brand-700 py-8 px-4 sm:px-6 lg:px-8 text-ink font-sans selection:bg-brand-600 selection:text-white">
     
-    <!-- ENCABEZADO CON LOGO Y NAVEGACIÓN (Estilo idéntico a Registro y Login) -->
-    <header class="max-w-6xl mx-auto mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-5">
+    <!-- ENCABEZADO CON LOGO Y NAVEGACIÓN (Paleta institucional marfil) -->
+    <header class="max-w-6xl mx-auto mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-stone-300/80 pb-5">
       <router-link to="/" class="flex items-center gap-3.5 group">
-        <div class="h-12 w-12 rounded-2xl bg-white/10 p-2 backdrop-blur-md border border-white/20 group-hover:bg-white/20 transition-all flex items-center justify-center shadow-lg">
+        <div class="h-12 w-12 rounded-2xl bg-white p-2 border border-stone-200 group-hover:border-brand-300 transition-all flex items-center justify-center shadow-xs">
           <img :src="logo" alt="Logo SEDEDE" class="h-full w-full object-contain" />
         </div>
         <div>
-          <span class="font-display font-extrabold text-xl text-white tracking-wide block">SEDEDE Chuquisaca</span>
-          <span class="text-xs text-brand-400 font-medium">Portal de Reservas Ciudadanas • Particulares sin Cuenta</span>
+          <span class="font-display font-extrabold text-xl text-brand-900 tracking-wide block">SEDEDE Chuquisaca</span>
+          <span class="text-xs text-brand-700 font-semibold">Portal de Reservas Ciudadanas • Particulares sin Cuenta</span>
         </div>
       </router-link>
 
       <div class="flex items-center gap-2.5">
-        <a :href="URL_UPDS_SUCRE" target="_blank" rel="noopener noreferrer" class="hidden md:flex items-center border-r border-slate-800 pr-3 mr-1" title="Universidad Privada Domingo Savio — Sede Sucre">
-          <img :src="logoUpdsFondoOscuro" alt="UPDS Sede Sucre" class="h-7 w-auto opacity-80 hover:opacity-100 transition-opacity" />
+        <a :href="URL_UPDS_SUCRE" target="_blank" rel="noopener noreferrer" class="hidden md:flex items-center border-r border-stone-300 pr-3 mr-1" title="Universidad Privada Domingo Savio — Sede Sucre">
+          <img :src="logoUpdsColor" alt="UPDS Sede Sucre" class="h-7 w-auto opacity-85 hover:opacity-100 transition-opacity" />
         </a>
         <router-link
           to="/"
-          class="rounded-xl border border-slate-700 hover:border-slate-600 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5 shadow-sm"
+          class="rounded-xl border border-stone-300 hover:border-brand-300 bg-surface px-3.5 py-2 text-xs font-semibold text-slate-700 hover:text-brand-700 transition-all flex items-center gap-1.5 shadow-xs"
         >
           <span>←</span>
           <span>Volver al Inicio</span>
         </router-link>
         <router-link
           to="/registro"
-          class="rounded-xl border border-brand-500/40 hover:border-brand-500 bg-brand-500/10 px-3.5 py-2 text-xs font-semibold text-brand-300 hover:text-white transition-all"
+          class="rounded-xl border border-brand-200 hover:border-brand-400 bg-brand-50 px-3.5 py-2 text-xs font-semibold text-brand-800 hover:bg-brand-100 transition-all"
         >
           Registrarse
         </router-link>
         <router-link
           to="/login"
-          class="rounded-xl bg-brand-600 hover:bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-md transition-all flex items-center gap-1.5"
+          class="rounded-xl bg-brand-600 hover:bg-brand-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all flex items-center gap-1.5"
         >
           <span>Acceder</span>
           <span>→</span>
@@ -451,28 +451,28 @@ const formatFecha = (d) => {
       
       <!-- TÍTULO Y PRESENTACIÓN -->
       <div class="text-center max-w-3xl mx-auto mb-8">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold tracking-wide uppercase shadow-sm">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-50 border border-brand-200 text-brand-800 text-xs font-bold tracking-wide uppercase shadow-xs">
+          <span class="w-2 h-2 rounded-full bg-brand-600 animate-pulse"></span>
           Reserva Pública Ciudadana • Sin Inicio de Sesión
         </div>
-        <h1 class="mt-3.5 font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+        <h1 class="mt-3.5 font-display text-3xl sm:text-4xl font-extrabold text-brand-900 tracking-tight">
           Reserva de Escenarios y Ambientes Deportivos
         </h1>
-        <p class="mt-2.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+        <p class="mt-2.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
           Los ciudadanos particulares pueden consultar los horarios disponibles en tiempo real y solicitar el uso de canchas y coliseos departamentales.
           Un funcionario del SEDEDE revisará la solicitud para su confirmación o liberación inmediata.
         </p>
 
         <!-- Pestañas de modo: Nueva Reserva vs Consultar Estado -->
-        <div class="inline-flex items-center gap-2 mt-6 p-1 bg-slate-800/90 rounded-2xl border border-slate-700/80 backdrop-blur-md">
+        <div class="inline-flex items-center gap-2 mt-6 p-1.5 bg-bone rounded-2xl border border-stone-300/80 shadow-inner">
           <button
             type="button"
             @click="activeTab = 'nueva'"
             :class="[
               'px-5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2',
               activeTab === 'nueva'
-                ? 'bg-emerald-600 text-white shadow-lg scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span>📅</span>
@@ -485,8 +485,8 @@ const formatFecha = (d) => {
             :class="[
               'px-5 py-2 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2',
               activeTab === 'consultar'
-                ? 'bg-brand-600 text-white shadow-lg scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span>🔍</span>
@@ -501,32 +501,32 @@ const formatFecha = (d) => {
       <div v-if="activeTab === 'nueva'">
         
         <!-- PANTALLA DE ÉXITO (COMPROBANTE EMITIDO) -->
-        <div v-if="reservaCompletada" class="max-w-2xl mx-auto bg-slate-800/90 rounded-3xl border border-emerald-500/60 shadow-2xl overflow-hidden p-7 sm:p-9 backdrop-blur-xl animate-fade-in text-slate-100">
+        <div v-if="reservaCompletada" class="max-w-2xl mx-auto bg-surface rounded-3xl border border-emerald-300 shadow-md overflow-hidden p-7 sm:p-9 animate-fade-in text-ink">
           <div class="text-center">
-            <div class="w-16 h-16 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-extrabold shadow-inner">
+            <div class="w-16 h-16 bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl font-extrabold shadow-xs">
               ✓
             </div>
-            <span class="px-3.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full text-xs font-extrabold uppercase tracking-wider">
+            <span class="px-3.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-xs font-extrabold uppercase tracking-wider">
               ⏳ PENDIENTE DE CONFIRMACIÓN POR SEDEDE
             </span>
-            <h2 class="text-2xl font-display font-extrabold text-white mt-3.5">¡Solicitud de Reserva Registrada!</h2>
-            <p class="text-xs sm:text-sm text-slate-300 mt-1 max-w-md mx-auto">
+            <h2 class="text-2xl font-display font-extrabold text-ink mt-3.5">¡Solicitud de Reserva Registrada!</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-md mx-auto">
               Su solicitud ha ingresado a la bandeja de administración de escenarios deportivos del SEDEDE.
             </p>
           </div>
 
           <!-- DATOS OFICIALES DE LA RESERVA -->
-          <div class="mt-6 bg-slate-900/80 rounded-2xl p-5 border border-slate-700/80 space-y-3 font-sans text-xs">
-            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-              <span class="text-slate-400 font-medium">Código Oficial de Reserva:</span>
+          <div class="mt-6 bg-paper rounded-2xl p-5 border border-stone-200 space-y-3 font-sans text-xs">
+            <div class="flex justify-between items-center border-b border-stone-200 pb-2.5">
+              <span class="text-slate-600 font-medium">Código Oficial de Reserva:</span>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-sm font-extrabold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded border border-emerald-500/30">
+                <span class="font-mono text-sm font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded border border-emerald-200">
                   {{ reservaCompletada.codigo_reserva }}
                 </span>
                 <button
                   type="button"
                   @click="copiarCodigo(reservaCompletada.codigo_reserva)"
-                  class="text-[11px] px-2 py-1 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded text-slate-300 transition-colors"
+                  class="text-[11px] px-2 py-1 bg-surface hover:bg-bone border border-stone-300 rounded text-slate-700 transition-colors"
                   title="Copiar código"
                 >
                   {{ copiadoFeedback ? '✓ Copiado' : 'Copiar' }}
@@ -534,59 +534,59 @@ const formatFecha = (d) => {
               </div>
             </div>
 
-            <div v-if="reservaCompletada.liquidacion" class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-              <span class="text-slate-400 font-medium">Pre-Liquidación Tarifaria:</span>
-              <span class="font-mono text-xs font-bold text-slate-300">
+            <div v-if="reservaCompletada.liquidacion" class="flex justify-between items-center border-b border-stone-200 pb-2.5">
+              <span class="text-slate-600 font-medium">Pre-Liquidación Tarifaria:</span>
+              <span class="font-mono text-xs font-bold text-slate-700">
                 {{ reservaCompletada.liquidacion.codigo_liquidacion }}
               </span>
             </div>
 
-            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-              <span class="text-slate-400 font-medium">Escenario y Espacio:</span>
-              <span class="font-bold text-white text-right">{{ reservaCompletada.escenario_nombre }} — {{ reservaCompletada.espacio }}</span>
+            <div class="flex justify-between items-center border-b border-stone-200 pb-2.5">
+              <span class="text-slate-600 font-medium">Escenario y Espacio:</span>
+              <span class="font-bold text-ink text-right">{{ reservaCompletada.escenario_nombre }} — {{ reservaCompletada.espacio }}</span>
             </div>
 
-            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-              <span class="text-slate-400 font-medium">Fecha y Horario:</span>
-              <span class="font-bold text-emerald-300 text-right">
+            <div class="flex justify-between items-center border-b border-stone-200 pb-2.5">
+              <span class="text-slate-600 font-medium">Fecha y Horario:</span>
+              <span class="font-bold text-brand-700 text-right">
                 📅 {{ formatoFecha(reservaCompletada.fecha_uso) }} • {{ reservaCompletada.hora_inicio }} a {{ reservaCompletada.hora_fin }} ({{ reservaCompletada.duracion_horas }}h)
               </span>
             </div>
 
-            <div class="flex justify-between items-center border-b border-slate-800 pb-2.5">
-              <span class="text-slate-400 font-medium">Solicitante:</span>
-              <span class="font-bold text-slate-200">{{ reservaCompletada.solicitante_nombre }} (CI: {{ reservaCompletada.solicitante_ci }})</span>
+            <div class="flex justify-between items-center border-b border-stone-200 pb-2.5">
+              <span class="text-slate-600 font-medium">Solicitante:</span>
+              <span class="font-bold text-ink">{{ reservaCompletada.solicitante_nombre }} (CI: {{ reservaCompletada.solicitante_ci }})</span>
             </div>
 
             <div v-if="reservaCompletada.liquidacion" class="flex justify-between items-center pt-1.5">
-              <span class="text-slate-300 font-bold text-xs sm:text-sm">
+              <span class="text-slate-700 font-bold text-xs sm:text-sm">
                 {{
                   reservaCompletada.liquidacion.estado === 'EXENTO'
                     ? 'Tarifa Aplicada (EXENTO — Tarifa Solidaria):'
                     : 'Total Oficial a Cancelar (RAG 011/2024):'
                 }}
               </span>
-              <span class="font-mono font-extrabold text-base sm:text-lg text-emerald-400">
+              <span class="font-mono font-extrabold text-base sm:text-lg text-emerald-700">
                 Bs. {{ Number(reservaCompletada.liquidacion.monto_total).toFixed(2) }}
               </span>
             </div>
           </div>
 
           <!-- PROTOCOLO INSTITUCIONAL SEDEDE -->
-          <div class="mt-5 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-xs text-blue-200 space-y-1.5 leading-relaxed">
-            <p class="font-bold text-blue-300 flex items-center gap-1.5">
+          <div class="mt-5 p-4 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-slate-700 space-y-1.5 leading-relaxed">
+            <p class="font-bold text-sky-900 flex items-center gap-1.5">
               <span>ℹ️</span> Procedimiento del SEDEDE:
             </p>
             <p>
               1. Un funcionario responsable de la administración de escenarios verificará la solicitud en el sistema.
             </p>
             <p v-if="reservaCompletada.liquidacion?.estado === 'EXENTO'">
-              2. Reserva acogida a <strong class="text-teal-300">Tarifa Solidaria para Persona con Discapacidad (Bs. 0,00)</strong>: no requiere depósito bancario. Presentar el carnet de discapacidad vigente al ingresar al escenario; coordinación por WhatsApp al <strong class="text-white underline">{{ reservaCompletada.solicitante_telefono }}</strong>.
+              2. Reserva acogida a <strong class="text-teal-800">Tarifa Solidaria para Persona con Discapacidad (Bs. 0,00)</strong>: no requiere depósito bancario. Presentar el carnet de discapacidad vigente al ingresar al escenario; coordinación por WhatsApp al <strong class="text-ink underline">{{ reservaCompletada.solicitante_telefono }}</strong>.
             </p>
             <p v-else>
-              2. Se comunicará con usted al celular <strong class="text-white underline">{{ reservaCompletada.solicitante_telefono }}</strong> para la confirmación de la reserva y coordinación del pago.
+              2. Se comunicará con usted al celular <strong class="text-ink underline">{{ reservaCompletada.solicitante_telefono }}</strong> para la confirmación de la reserva y coordinación del pago.
             </p>
-            <p class="text-amber-200">
+            <p class="text-amber-900">
               3. <strong>Liberación inmediata:</strong> En caso de rechazo o no concretarse el uso, el horario quedará automáticamente liberado en el sistema para otros solicitantes.
             </p>
           </div>
@@ -595,14 +595,14 @@ const formatFecha = (d) => {
           <div class="mt-6 flex flex-col sm:flex-row gap-3">
             <button
               type="button"
-              class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm transition-all shadow-lg"
+              class="flex-1 py-3 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-xs sm:text-sm transition-all shadow-sm"
               @click="resetFormulario"
             >
               Realizar otra solicitud de reserva
             </button>
             <button
               type="button"
-              class="py-3 px-4 rounded-xl border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5"
+              class="py-3 px-4 rounded-xl border border-stone-300 bg-paper hover:bg-bone text-slate-700 font-semibold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5"
               @click="window.print()"
             >
               <span>🖨️</span>
@@ -615,16 +615,16 @@ const formatFecha = (d) => {
         <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
           
           <!-- COLUMNA 1: ESCENARIO, FECHA Y VISUALIZADOR DE HORARIOS (7 COLUMNAS) -->
-          <div class="lg:col-span-7 bg-slate-800/80 rounded-3xl border border-slate-700/80 p-6 sm:p-7 shadow-xl backdrop-blur-md space-y-5">
-            <div class="flex items-center justify-between border-b border-slate-700 pb-4">
+          <div class="lg:col-span-7 bg-surface rounded-3xl border border-stone-200/90 p-6 sm:p-7 shadow-sm space-y-5">
+            <div class="flex items-center justify-between border-b border-stone-200 pb-4">
               <div>
-                <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
-                  <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-mono text-xs font-extrabold">1</span>
+                <h2 class="font-display text-lg font-bold text-ink flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center font-mono text-xs font-extrabold">1</span>
                   Ambiente y Disponibilidad Horaria
                 </h2>
-                <p class="text-xs text-slate-400 mt-0.5">Consulte las franjas horarias operativas libres en tiempo real (06:00 a 22:00).</p>
+                <p class="text-xs text-slate-600 mt-0.5">Consulte las franjas horarias operativas libres en tiempo real (06:00 a 22:00).</p>
               </div>
-              <span class="text-[11px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full">
+              <span class="text-[11px] font-semibold text-brand-800 bg-brand-50 border border-brand-200 px-3 py-1 rounded-full">
                 16 Franjas Diarias
               </span>
             </div>
@@ -632,12 +632,12 @@ const formatFecha = (d) => {
             <!-- Selectores: Escenario y Espacio -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Escenario Deportivo
                 </label>
                 <select
                   v-model="selectedEscenarioNombre"
-                  class="w-full text-xs rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
+                  class="w-full text-xs rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none transition-colors"
                   :disabled="loadingEscenarios"
                 >
                   <option v-for="nombre in escenariosUnicos" :key="nombre" :value="nombre">
@@ -647,12 +647,12 @@ const formatFecha = (d) => {
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Cancha / Espacio Específico
                 </label>
                 <select
                   v-model="selectedEspacio"
-                  class="w-full text-xs rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
+                  class="w-full text-xs rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none transition-colors"
                   :disabled="espaciosDisponibles.length <= 1"
                 >
                   <option v-for="esp in espaciosDisponibles" :key="esp.id" :value="esp.espacio">
@@ -665,7 +665,7 @@ const formatFecha = (d) => {
             <!-- Selector de Fecha y Filtro de Turno -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Fecha de Uso
                 </label>
                 <input
@@ -673,32 +673,32 @@ const formatFecha = (d) => {
                   type="date"
                   :min="fechaMinima"
                   :max="fechaMaxima"
-                  class="w-full text-xs rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-colors"
+                  class="w-full text-xs rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none transition-colors"
                 />
               </div>
 
               <div>
-                <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   Filtro de Turno
                 </label>
-                <div class="grid grid-cols-3 gap-1 bg-slate-900/90 p-1 rounded-xl text-xs font-bold text-slate-400 border border-slate-700">
+                <div class="grid grid-cols-3 gap-1 bg-bone p-1 rounded-xl text-xs font-bold text-slate-600 border border-stone-300/80">
                   <button
                     type="button"
-                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Ambos' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-white']"
+                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Ambos' ? 'bg-brand-700 text-white shadow-xs' : 'hover:text-ink hover:bg-surface']"
                     @click="turnoFiltro = 'Ambos'"
                   >
                     Todos
                   </button>
                   <button
                     type="button"
-                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Dia' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-white']"
+                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Dia' ? 'bg-brand-700 text-white shadow-xs' : 'hover:text-ink hover:bg-surface']"
                     @click="turnoFiltro = 'Dia'"
                   >
                     ☀️ Día
                   </button>
                   <button
                     type="button"
-                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Noche' ? 'bg-emerald-600 text-white shadow-sm' : 'hover:text-white']"
+                    :class="['py-2 rounded-lg transition-colors', turnoFiltro === 'Noche' ? 'bg-brand-700 text-white shadow-xs' : 'hover:text-ink hover:bg-surface']"
                     @click="turnoFiltro = 'Noche'"
                   >
                     🌙 Noche
@@ -708,13 +708,13 @@ const formatFecha = (d) => {
             </div>
 
             <!-- Ficha Técnica del Espacio Seleccionado -->
-            <div v-if="espacioSeleccionadoObj" class="flex flex-wrap items-center gap-3 bg-slate-900/70 p-3.5 rounded-2xl border border-slate-700/80 text-xs">
-              <span class="font-bold text-slate-300">Instalación:</span>
-              <span class="text-slate-400">📍 {{ espacioSeleccionadoObj.ubicacion || 'Complejo Deportivo Departamental' }}</span>
-              <span v-if="espacioSeleccionadoObj.capacidad_espectadores" class="text-slate-400">
+            <div v-if="espacioSeleccionadoObj" class="flex flex-wrap items-center gap-3 bg-paper p-3.5 rounded-2xl border border-stone-200 text-xs">
+              <span class="font-bold text-slate-700">Instalación:</span>
+              <span class="text-slate-600">📍 {{ espacioSeleccionadoObj.ubicacion || 'Complejo Deportivo Departamental' }}</span>
+              <span v-if="espacioSeleccionadoObj.capacidad_espectadores" class="text-slate-600">
                 👥 Capacidad: {{ espacioSeleccionadoObj.capacidad_espectadores }} espectadores
               </span>
-              <span :class="['px-2.5 py-1 rounded-md text-[10px] font-extrabold', espacioSeleccionadoObj.tiene_iluminacion ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-400 border border-slate-700']">
+              <span :class="['px-2.5 py-1 rounded-md text-[10px] font-extrabold', espacioSeleccionadoObj.tiene_iluminacion ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-stone-100 text-slate-600 border border-stone-300']">
                 {{ espacioSeleccionadoObj.tiene_iluminacion ? '💡 Con Iluminación Nocturna CESSA' : 'Sin iluminación nocturna' }}
               </span>
             </div>
@@ -722,20 +722,20 @@ const formatFecha = (d) => {
             <!-- VISUALIZADOR INTERACTIVO DE FRANJAS HORARIAS -->
             <div>
               <div class="flex justify-between items-center mb-3">
-                <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Disponibilidad de Franjas ({{ formatFecha(fechaUso) }})
                 </span>
                 <div class="flex items-center gap-3 text-[10px] font-bold">
-                  <span class="flex items-center gap-1.5 text-emerald-400">
-                    <span class="w-2.5 h-2.5 rounded bg-emerald-500"></span> Libre
+                  <span class="flex items-center gap-1.5 text-emerald-700">
+                    <span class="w-2.5 h-2.5 rounded bg-emerald-600"></span> Libre
                   </span>
-                  <span class="flex items-center gap-1.5 text-rose-400">
+                  <span class="flex items-center gap-1.5 text-rose-700">
                     <span class="w-2.5 h-2.5 rounded bg-rose-500"></span> Ocupado
                   </span>
                 </div>
               </div>
 
-              <div v-if="loadingDisponibilidad" class="py-12 text-center text-xs text-slate-400 animate-pulse">
+              <div v-if="loadingDisponibilidad" class="py-12 text-center text-xs text-slate-500 animate-pulse">
                 Consultando disponibilidad en tiempo real con la base de datos...
               </div>
 
@@ -749,9 +749,9 @@ const formatFecha = (d) => {
                     'p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between',
                     franja.disponible
                       ? form.hora_inicio === franja.hora_inicio
-                        ? 'bg-emerald-600 border-emerald-400 text-white shadow-lg ring-2 ring-emerald-400/80 scale-[1.02]'
-                        : 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200 hover:bg-emerald-900/60 hover:border-emerald-600'
-                      : 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                        ? 'bg-brand-600 border-brand-700 text-white shadow-sm ring-2 ring-brand-500/40 scale-[1.02]'
+                        : 'bg-emerald-50 border-emerald-200 text-emerald-950 hover:bg-emerald-100 hover:border-emerald-400'
+                      : 'bg-stone-100 border-stone-200 text-slate-400 cursor-not-allowed'
                   ]"
                   @click="seleccionarFranja(franja)"
                 >
@@ -760,7 +760,7 @@ const formatFecha = (d) => {
                     <span class="text-[10px]">{{ franja.turno === 'Noche' ? '🌙' : '☀️' }}</span>
                   </div>
                   <div class="mt-1 flex justify-between items-center text-[10px]">
-                    <span :class="['font-bold', form.hora_inicio === franja.hora_inicio && franja.disponible ? 'text-white' : franja.disponible ? 'text-emerald-400' : 'text-rose-400']">
+                    <span :class="['font-bold', form.hora_inicio === franja.hora_inicio && franja.disponible ? 'text-white' : franja.disponible ? 'text-emerald-700' : 'text-rose-600']">
                       {{ franja.disponible ? (form.hora_inicio === franja.hora_inicio ? '✓ Seleccionado' : 'Disponible') : 'Ocupado' }}
                     </span>
                   </div>
@@ -770,23 +770,23 @@ const formatFecha = (d) => {
           </div>
 
           <!-- COLUMNA 2: FORMULARIO Y COTIZACIÓN (5 COLUMNAS) -->
-          <div class="lg:col-span-5 bg-slate-800/80 rounded-3xl border border-slate-700/80 p-6 sm:p-7 shadow-xl backdrop-blur-md space-y-5">
-            <div class="border-b border-slate-700 pb-4">
-              <h2 class="font-display text-lg font-bold text-white flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center font-mono text-xs font-extrabold">2</span>
+          <div class="lg:col-span-5 bg-surface rounded-3xl border border-stone-200/90 p-6 sm:p-7 shadow-sm space-y-5">
+            <div class="border-b border-stone-200 pb-4">
+              <h2 class="font-display text-lg font-bold text-ink flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-brand-50 border border-brand-200 text-brand-700 flex items-center justify-center font-mono text-xs font-extrabold">2</span>
                 Datos del Solicitante y Cotización
               </h2>
-              <p class="text-xs text-slate-400 mt-0.5">El personal del SEDEDE usará estos datos para contactarlo y confirmar.</p>
+              <p class="text-xs text-slate-600 mt-0.5">El personal del SEDEDE usará estos datos para contactarlo y confirmar.</p>
             </div>
 
             <!-- Modalidad de Solicitante (Particular vs Tarifa Solidaria Discapacidad) -->
             <div class="text-xs space-y-1.5">
-              <label class="block font-bold text-slate-300 uppercase tracking-wider text-[11px]">
+              <label class="block font-bold text-slate-700 uppercase tracking-wider text-[11px]">
                 Tipo de Tarifa / Solicitante
               </label>
               <select
                 v-model="form.tipo_solicitante"
-                class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-semibold text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                class="w-full rounded-xl border border-stone-300 bg-white p-3 font-semibold text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
               >
                 <option value="Particular">👤 Particular / Público General (Tarifa RAG 011/2024)</option>
                 <option value="Discapacidad">♿ Persona con Discapacidad (Tarifa Solidaria — Bs. 0,00)</option>
@@ -794,21 +794,21 @@ const formatFecha = (d) => {
             </div>
 
             <!-- Rango Horario de la Reserva -->
-            <div class="grid grid-cols-2 gap-3 bg-slate-900/80 p-3.5 rounded-2xl border border-slate-700">
+            <div class="grid grid-cols-2 gap-3 bg-paper p-3.5 rounded-2xl border border-stone-200">
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">Hora Inicio</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Hora Inicio</label>
                 <select
                   v-model="form.hora_inicio"
-                  class="w-full text-xs rounded-xl border-slate-700 bg-slate-800 p-2.5 font-mono font-bold text-emerald-400 focus:border-emerald-500"
+                  class="w-full text-xs rounded-xl border border-stone-300 bg-white p-2.5 font-mono font-bold text-brand-700 focus:border-brand-600 focus:outline-none"
                 >
                   <option v-for="h in horasDisponibles" :key="h" :value="h">{{ h }}</option>
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-300 mb-1">Hora Fin</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Hora Fin</label>
                 <select
                   v-model="form.hora_fin"
-                  class="w-full text-xs rounded-xl border-slate-700 bg-slate-800 p-2.5 font-mono font-bold text-emerald-400 focus:border-emerald-500"
+                  class="w-full text-xs rounded-xl border border-stone-300 bg-white p-2.5 font-mono font-bold text-brand-700 focus:border-brand-600 focus:outline-none"
                 >
                   <option v-for="h in ['07:00','08:00','09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00']" :key="h" :value="h">
                     {{ h }}
@@ -818,34 +818,34 @@ const formatFecha = (d) => {
             </div>
 
             <!-- TARJETA DE COTIZACIÓN OFICIAL SEGÚN RAG 011/2024 -->
-            <div v-if="cotizacion" class="rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900/90 border border-emerald-500/40 p-4 space-y-2.5 text-xs shadow-inner">
+            <div v-if="cotizacion" class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 space-y-2.5 text-xs">
               <div class="flex justify-between items-center gap-2">
-                <span class="font-bold uppercase tracking-wide text-[10px]" :class="form.tipo_solicitante === 'Discapacidad' ? 'text-teal-300' : 'text-emerald-300'">
+                <span class="font-bold uppercase tracking-wide text-[10px]" :class="form.tipo_solicitante === 'Discapacidad' ? 'text-teal-800' : 'text-emerald-800'">
                   {{ form.tipo_solicitante === 'Discapacidad' ? '♿ TARIFA SOLIDARIA — SIN COBRO' : 'Tarifario Oficial RAG 011/2024' }}
                 </span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   {{ cotizacion.horas }} hora(s) (Turno {{ cotizacion.turno }})
                 </span>
               </div>
-              <div class="space-y-1 font-mono text-[11px] text-slate-300 border-t border-emerald-800/40 pt-2">
+              <div class="space-y-1 font-mono text-[11px] text-slate-700 border-t border-emerald-200 pt-2">
                 <div class="flex justify-between">
-                  <span class="text-slate-400">{{ form.tipo_solicitante === 'Discapacidad' ? 'Tarifa Solidaria por Hora:' : 'Valor Base Particular por Hora:' }}</span>
-                  <span class="font-bold text-white">Bs. {{ Number(cotizacion.valor_por_hora).toFixed(2) }}</span>
+                  <span class="text-slate-600">{{ form.tipo_solicitante === 'Discapacidad' ? 'Tarifa Solidaria por Hora:' : 'Valor Base Particular por Hora:' }}</span>
+                  <span class="font-bold text-ink">Bs. {{ Number(cotizacion.valor_por_hora).toFixed(2) }}</span>
                 </div>
                 <div class="flex justify-between">
-                  <span class="text-slate-400">Subtotal ({{ cotizacion.horas }} hrs):</span>
+                  <span class="text-slate-600">Subtotal ({{ cotizacion.horas }} hrs):</span>
                   <span>Bs. {{ Number(cotizacion.subtotal).toFixed(2) }}</span>
                 </div>
-                <div v-if="cotizacion.recargo_cessa > 0" class="flex justify-between text-amber-300 font-bold">
+                <div v-if="cotizacion.recargo_cessa > 0" class="flex justify-between text-amber-800 font-bold">
                   <span>Recargo Iluminación CESSA:</span>
                   <span>+ Bs. {{ Number(cotizacion.recargo_cessa).toFixed(2) }}</span>
                 </div>
               </div>
-              <div class="flex justify-between items-center border-t border-emerald-500/40 pt-2 text-sm">
-                <strong class="font-bold text-white">{{ form.tipo_solicitante === 'Discapacidad' ? 'Total Solidario (EXENTO):' : 'Total Presupuestado:' }}</strong>
-                <strong class="font-mono text-base sm:text-lg font-extrabold text-emerald-400">Bs. {{ Number(cotizacion.total).toFixed(2) }}</strong>
+              <div class="flex justify-between items-center border-t border-emerald-200 pt-2 text-sm">
+                <strong class="font-bold text-ink">{{ form.tipo_solicitante === 'Discapacidad' ? 'Total Solidario (EXENTO):' : 'Total Presupuestado:' }}</strong>
+                <strong class="font-mono text-base sm:text-lg font-extrabold text-emerald-700">Bs. {{ Number(cotizacion.total).toFixed(2) }}</strong>
               </div>
-              <p v-if="form.tipo_solicitante === 'Discapacidad'" class="text-[11px] text-teal-200 bg-teal-500/15 border border-teal-500/30 rounded-lg px-2.5 py-1.5">
+              <p v-if="form.tipo_solicitante === 'Discapacidad'" class="text-[11px] text-teal-900 bg-teal-100/70 border border-teal-200 rounded-lg px-2.5 py-1.5">
                 Presentar carnet de discapacidad vigente al ingresar al escenario deportivo.
               </p>
             </div>
@@ -853,41 +853,41 @@ const formatFecha = (d) => {
             <!-- CAMPOS DEL FORMULARIO CIUDADANO -->
             <div class="space-y-3.5 text-xs">
               <div>
-                <label class="block font-bold text-slate-300 mb-1">
-                  Nombre Completo del Solicitante / Responsable <span class="text-rose-400">*</span>
+                <label class="block font-bold text-slate-700 mb-1">
+                  Nombre Completo del Solicitante / Responsable <span class="text-brand-600">*</span>
                 </label>
                 <input
                   v-model="form.solicitante_nombre"
                   type="text"
                   placeholder="Ej. Carlos Mendoza Beltrán"
-                  class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   required
                 />
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block font-bold text-slate-300 mb-1">
-                    Cédula de Identidad (CI) <span class="text-rose-400">*</span>
+                  <label class="block font-bold text-slate-700 mb-1">
+                    Cédula de Identidad (CI) <span class="text-brand-600">*</span>
                   </label>
                   <input
                     v-model="form.solicitante_ci"
                     type="text"
                     placeholder="Ej. 4567891 CH"
-                    class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                    class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                     required
                   />
                 </div>
 
                 <div>
-                  <label class="block font-bold text-slate-300 mb-1">
-                    Celular / WhatsApp <span class="text-rose-400">*</span>
+                  <label class="block font-bold text-slate-700 mb-1">
+                    Celular / WhatsApp <span class="text-brand-600">*</span>
                   </label>
                   <input
                     v-model="form.solicitante_telefono"
                     type="tel"
                     placeholder="Ej. 71234567"
-                    class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                    class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                     required
                   />
                 </div>
@@ -895,39 +895,39 @@ const formatFecha = (d) => {
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block font-bold text-slate-300 mb-1">Disciplina Deportiva</label>
+                  <label class="block font-bold text-slate-700 mb-1">Disciplina Deportiva</label>
                   <select
                     v-model="form.disciplina"
-                    class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                    class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   >
                     <option v-for="d in opcionesDisciplina" :key="d" :value="d">{{ d }}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label class="block font-bold text-slate-300 mb-1">Motivo / Concepto</label>
+                  <label class="block font-bold text-slate-700 mb-1">Motivo / Concepto</label>
                   <input
                     v-model="form.concepto"
                     type="text"
                     placeholder="Ej. Partido amistoso recreativo"
-                    class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                    class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label class="block font-bold text-slate-300 mb-1">Observaciones adicionales (opcional)</label>
+                <label class="block font-bold text-slate-700 mb-1">Observaciones adicionales (opcional)</label>
                 <textarea
                   v-model="form.observaciones"
                   rows="2"
                   placeholder="Detalles sobre uso de vestuarios, público acompañante, etc."
-                  class="w-full rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 text-xs"
+                  class="w-full rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none text-xs"
                 ></textarea>
               </div>
             </div>
 
             <!-- Mensaje de error si falla validación o backend -->
-            <div v-if="errorMsg" class="p-3 bg-rose-500/20 border border-rose-500/40 rounded-xl text-rose-300 text-xs flex items-start gap-2">
+            <div v-if="errorMsg" class="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs flex items-start gap-2">
               <span>⚠️</span>
               <span>{{ errorMsg }}</span>
             </div>
@@ -935,7 +935,7 @@ const formatFecha = (d) => {
             <!-- BOTÓN PRINCIPAL DE ENVÍO -->
             <button
               type="button"
-              class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm tracking-wide shadow-lg hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              class="w-full py-3.5 px-5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-sm tracking-wide shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="sendingReserva || duracionHoras <= 0"
               @click="enviarReserva"
             >
@@ -951,20 +951,20 @@ const formatFecha = (d) => {
       <!-- ========================================================================= -->
       <!-- PESTAÑA 2: CONSULTAR ESTADO DE RESERVA EXISTENTE -->
       <!-- ========================================================================= -->
-      <div v-else class="max-w-xl mx-auto bg-slate-800/80 rounded-3xl border border-slate-700/80 p-6 sm:p-8 shadow-xl backdrop-blur-md">
+      <div v-else class="max-w-xl mx-auto bg-surface rounded-3xl border border-stone-200/90 p-6 sm:p-8 shadow-sm">
         <div class="text-center mb-6">
-          <div class="w-12 h-12 bg-brand-500/20 border border-brand-500/40 text-brand-400 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+          <div class="w-12 h-12 bg-brand-50 border border-brand-200 text-brand-700 rounded-2xl flex items-center justify-center mx-auto mb-3 text-xl font-bold">
             🔍
           </div>
-          <h2 class="text-xl font-display font-extrabold text-white">Consultar Estado de su Reserva</h2>
-          <p class="text-xs text-slate-400 mt-1">
+          <h2 class="text-xl font-display font-extrabold text-brand-900">Consultar Estado de su Reserva</h2>
+          <p class="text-xs text-slate-600 mt-1">
             Ingrese el código que le fue asignado al realizar la solicitud (ej. RES-2026-0001).
           </p>
         </div>
 
         <form @submit.prevent="buscarReservaExistente" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Código de Reserva
             </label>
             <div class="flex gap-2">
@@ -972,13 +972,13 @@ const formatFecha = (d) => {
                 v-model="codigoConsulta"
                 type="text"
                 placeholder="RES-2026-0001"
-                class="flex-1 rounded-xl border-slate-700 bg-slate-900/90 p-3 font-mono font-bold text-white text-sm focus:border-brand-500 uppercase"
+                class="flex-1 rounded-xl border border-stone-300 bg-white p-3 font-mono font-bold text-ink text-sm focus:border-brand-600 focus:outline-none uppercase"
                 required
               />
               <button
                 type="submit"
                 :disabled="consultando || !codigoConsulta.trim()"
-                class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
+                class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors flex items-center gap-1.5 disabled:opacity-50"
               >
                 <span v-if="consultando" class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
                 <span>Buscar</span>
@@ -988,9 +988,9 @@ const formatFecha = (d) => {
         </form>
 
         <!-- ¿No recuerda el código? Búsqueda con C.I. y celular -->
-        <div class="mt-6 pt-5 border-t border-slate-800">
-          <p class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">¿No recuerda su código?</p>
-          <p class="text-[11px] text-slate-400 mb-3">
+        <div class="mt-6 pt-5 border-t border-stone-200">
+          <p class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">¿No recuerda su código?</p>
+          <p class="text-[11px] text-slate-600 mb-3">
             Búsquelo con su Cédula de Identidad y el celular que dejó al reservar. Se necesitan los dos datos.
           </p>
           <form @submit.prevent="buscarPorDatos" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
@@ -999,7 +999,7 @@ const formatFecha = (d) => {
               type="text"
               placeholder="C.I. (ej. 4567891 CH)"
               autocomplete="off"
-              class="rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white text-sm focus:border-brand-500"
+              class="rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink text-sm focus:border-brand-600 focus:outline-none"
               required
             />
             <input
@@ -1007,20 +1007,20 @@ const formatFecha = (d) => {
               type="tel"
               placeholder="Celular (ej. 71234567)"
               autocomplete="off"
-              class="rounded-xl border-slate-700 bg-slate-900/90 p-3 font-medium text-white text-sm focus:border-brand-500"
+              class="rounded-xl border border-stone-300 bg-white p-3 font-medium text-ink text-sm focus:border-brand-600 focus:outline-none"
               required
             />
             <button
               type="submit"
               :disabled="buscandoPorDatos"
-              class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+              class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               <span v-if="buscandoPorDatos" class="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               <span>Buscar mis reservas</span>
             </button>
           </form>
 
-          <div v-if="errorPorDatos" class="mt-3 p-3 bg-rose-500/20 border border-rose-500/40 rounded-xl text-rose-300 text-xs">
+          <div v-if="errorPorDatos" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs">
             {{ errorPorDatos }}
           </div>
 
@@ -1028,64 +1028,64 @@ const formatFecha = (d) => {
             <li v-for="r in reservasPorDatos" :key="r.codigo_reserva">
               <button
                 type="button"
-                class="w-full text-left rounded-xl border border-slate-700 bg-slate-900/90 hover:border-emerald-500 p-3 text-xs transition-colors"
+                class="w-full text-left rounded-xl border border-stone-200 bg-paper hover:border-brand-400 p-3 text-xs transition-colors"
                 @click="abrirReservaDeLista(r.codigo_reserva)"
               >
-                <span class="font-mono font-extrabold text-emerald-400">{{ r.codigo_reserva }}</span>
-                <span class="text-slate-300"> · {{ r.escenario_nombre }} ({{ r.espacio }}) · {{ formatoFecha(r.fecha_uso) }} · {{ r.hora_inicio }} a {{ r.hora_fin }}</span>
-                <span class="text-slate-400"> · {{ r.estado }}</span>
+                <span class="font-mono font-extrabold text-brand-700">{{ r.codigo_reserva }}</span>
+                <span class="text-slate-700"> · {{ r.escenario_nombre }} ({{ r.espacio }}) · {{ formatoFecha(r.fecha_uso) }} · {{ r.hora_inicio }} a {{ r.hora_fin }}</span>
+                <span class="text-slate-500"> · {{ r.estado }}</span>
               </button>
             </li>
           </ul>
         </div>
 
-        <div v-if="errorConsulta" class="mt-4 p-3 bg-rose-500/20 border border-rose-500/40 rounded-xl text-rose-300 text-xs">
+        <div v-if="errorConsulta" class="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs">
           {{ errorConsulta }}
         </div>
 
         <!-- RESULTADO DE LA BÚSQUEDA -->
-        <div v-if="reservaEncontrada" class="mt-6 bg-slate-900/90 rounded-2xl p-5 border border-slate-700 space-y-3 text-xs animate-fade-in">
-          <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+        <div v-if="reservaEncontrada" class="mt-6 bg-paper rounded-2xl p-5 border border-stone-200 space-y-3 text-xs animate-fade-in">
+          <div class="flex justify-between items-center border-b border-stone-200 pb-3">
             <div>
-              <span class="font-mono text-sm font-extrabold text-emerald-400">{{ reservaEncontrada.codigo_reserva }}</span>
-              <p class="text-[11px] text-slate-400">{{ reservaEncontrada.solicitante_nombre }}</p>
+              <span class="font-mono text-sm font-extrabold text-brand-700">{{ reservaEncontrada.codigo_reserva }}</span>
+              <p class="text-[11px] text-slate-600">{{ reservaEncontrada.solicitante_nombre }}</p>
             </div>
             <div>
-              <span v-if="reservaEncontrada.estado === 'CONFIRMADA'" class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full font-extrabold text-[11px]">
+              <span v-if="reservaEncontrada.estado === 'CONFIRMADA'" class="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-full font-extrabold text-[11px]">
                 ✓ CONFIRMADA POR SEDEDE
               </span>
-              <span v-else-if="reservaEncontrada.estado === 'RECHAZADA'" class="px-2.5 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-full font-extrabold text-[11px]">
+              <span v-else-if="reservaEncontrada.estado === 'RECHAZADA'" class="px-2.5 py-1 bg-rose-100 text-rose-800 border border-rose-200 rounded-full font-extrabold text-[11px]">
                 ✕ RECHAZADA (HORARIO LIBERADO)
               </span>
-              <span v-else-if="reservaEncontrada.estado === 'LIQUIDADA'" class="px-2.5 py-1 bg-blue-500/20 text-blue-300 border border-blue-500/40 rounded-full font-extrabold text-[11px]">
+              <span v-else-if="reservaEncontrada.estado === 'LIQUIDADA'" class="px-2.5 py-1 bg-blue-100 text-blue-800 border border-blue-200 rounded-full font-extrabold text-[11px]">
                 ★ LIQUIDADA / PAGADA
               </span>
-              <span v-else class="px-2.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full font-extrabold text-[11px]">
+              <span v-else class="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-200 rounded-full font-extrabold text-[11px]">
                 ⏳ PENDIENTE DE REVISIÓN
               </span>
             </div>
           </div>
 
-          <div class="space-y-2 text-slate-300 font-sans">
+          <div class="space-y-2 text-slate-700 font-sans">
             <div class="flex justify-between">
-              <span class="text-slate-400">Escenario:</span>
-              <span class="font-bold text-white">{{ reservaEncontrada.escenario_nombre }} ({{ reservaEncontrada.espacio }})</span>
+              <span class="text-slate-500">Escenario:</span>
+              <span class="font-bold text-ink">{{ reservaEncontrada.escenario_nombre }} ({{ reservaEncontrada.espacio }})</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Fecha y Turno:</span>
+              <span class="text-slate-500">Fecha y Turno:</span>
               <span>📅 {{ formatoFecha(reservaEncontrada.fecha_uso) }} • Turno {{ reservaEncontrada.turno }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Horario:</span>
-              <span class="font-mono font-bold text-emerald-400">{{ reservaEncontrada.hora_inicio }} a {{ reservaEncontrada.hora_fin }} ({{ reservaEncontrada.duracion_horas }}h)</span>
+              <span class="text-slate-500">Horario:</span>
+              <span class="font-mono font-bold text-brand-700">{{ reservaEncontrada.hora_inicio }} a {{ reservaEncontrada.hora_fin }} ({{ reservaEncontrada.duracion_horas }}h)</span>
             </div>
-            <div v-if="reservaEncontrada.liquidacion" class="flex justify-between border-t border-slate-800 pt-2 font-bold">
+            <div v-if="reservaEncontrada.liquidacion" class="flex justify-between border-t border-stone-200 pt-2 font-bold">
               <span>Monto Total:</span>
-              <span class="text-emerald-400 font-mono">Bs. {{ Number(reservaEncontrada.liquidacion.monto_total).toFixed(2) }}</span>
+              <span class="text-emerald-700 font-mono">Bs. {{ Number(reservaEncontrada.liquidacion.monto_total).toFixed(2) }}</span>
             </div>
           </div>
 
-          <div class="mt-4 p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-[11px] text-slate-300 leading-relaxed">
+          <div class="mt-4 p-3 rounded-xl bg-surface border border-stone-200 text-[11px] text-slate-700 leading-relaxed">
             <p v-if="reservaEncontrada.estado === 'CONFIRMADA'">
               🎉 <strong>¡Reserva Aprobada!</strong> Puede presentarse a la ventanilla del SEDEDE o coordinar la liquidación para hacer uso del recinto deportivo.
             </p>
@@ -1103,7 +1103,7 @@ const formatFecha = (d) => {
     </main>
 
     <!-- PIE DE PÁGINA SIMPLE INSTITUCIONAL -->
-    <footer class="max-w-6xl mx-auto mt-14 pt-6 border-t border-slate-800 text-center text-xs text-slate-500">
+    <footer class="max-w-6xl mx-auto mt-14 pt-6 border-t border-stone-300/80 text-center text-xs text-slate-500">
       <p>© {{ new Date().getFullYear() }} SEDEDE Chuquisaca — Gobierno Autónomo Departamental de Chuquisaca. Todos los derechos reservados.</p>
     </footer>
 

@@ -16,7 +16,9 @@ export default {
         },
         navyflag: '#1E3A8A', // azul de detalle (franja bandera)
         ink: '#1F2937',
-        paper: '#F7F8FA',
+        paper: '#F4F1EA',   // blanco hueso / marfil cálido de fondo general
+        bone: '#ECE8DF',    // contraste suave secundario en marfil
+        surface: '#FCFBF8', // blanco cálido para tarjetas y paneles
       },
       fontFamily: {
         display: ['"Libre Franklin"', 'sans-serif'],

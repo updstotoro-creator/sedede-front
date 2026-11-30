@@ -11,7 +11,7 @@ import {
   mensajeDeError,
 } from '../utils/validaciones'
 import logo from '../assets/images/logo-sedede.png'
-import logoUpdsFondoOscuro from '../assets/images/upds/upds-sucre-color-fondo-oscuro.png'
+import logoUpdsColor from '../assets/images/upds/upds-sucre-color.png'
 import { URL_UPDS_SUCRE } from '../config/institucional'
 
 const route = useRoute()
@@ -431,27 +431,33 @@ async function submitClub() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-900/95 py-10 px-4 sm:px-6 lg:px-8 text-slate-100 font-sans selection:bg-brand-500 selection:text-white">
+  <div class="min-h-screen bg-paper border-t-4 border-brand-700 py-8 sm:py-10 px-4 sm:px-6 lg:px-8 text-ink font-sans selection:bg-brand-600 selection:text-white">
     <!-- Encabezado con logo y navegación -->
-    <div class="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-slate-800 pb-6">
+    <div class="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-stone-300/80 pb-6">
       <router-link to="/" class="flex items-center gap-3 group">
-        <div class="h-11 w-11 rounded-xl bg-white/10 p-2 backdrop-blur-md border border-white/20 group-hover:bg-white/20 transition-all flex items-center justify-center">
+        <div class="h-11 w-11 rounded-xl bg-white p-2 border border-stone-200 shadow-xs group-hover:border-brand-300 transition-all flex items-center justify-center">
           <img :src="logo" alt="Logo SEDEDE" class="h-full w-full object-contain" />
         </div>
         <div>
-          <span class="font-display font-bold text-lg text-white block">SEDEDE Chuquisaca</span>
-          <span class="text-xs text-brand-400 font-medium">Portal de Registro Institucional</span>
+          <span class="font-display font-bold text-lg text-brand-900 block">SEDEDE Chuquisaca</span>
+          <span class="text-xs text-brand-700 font-semibold">Portal de Registro Institucional</span>
         </div>
       </router-link>
 
       <div class="flex items-center gap-3">
-        <a :href="URL_UPDS_SUCRE" target="_blank" rel="noopener noreferrer" class="hidden md:flex items-center border-r border-slate-800 pr-3 mr-1" title="Universidad Privada Domingo Savio — Sede Sucre">
-          <img :src="logoUpdsFondoOscuro" alt="UPDS Sede Sucre" class="h-7 w-auto opacity-80 hover:opacity-100 transition-opacity" />
+        <a :href="URL_UPDS_SUCRE" target="_blank" rel="noopener noreferrer" class="hidden md:flex items-center border-r border-stone-300 pr-3 mr-1" title="Universidad Privada Domingo Savio — Sede Sucre">
+          <img :src="logoUpdsColor" alt="UPDS Sede Sucre" class="h-7 w-auto opacity-85 hover:opacity-100 transition-opacity" />
         </a>
-        <span class="text-xs text-slate-400">¿Ya tienes cuenta?</span>
+        <router-link
+          to="/"
+          class="rounded-lg border border-stone-300 bg-surface hover:border-brand-300 hover:text-brand-700 px-3 py-2 text-xs font-semibold text-slate-700 transition-all"
+        >
+          ← Inicio
+        </router-link>
+        <span class="text-xs text-slate-600 hidden sm:inline">¿Ya tienes cuenta?</span>
         <router-link
           to="/login"
-          class="rounded-lg bg-brand-600 hover:bg-brand-500 px-4 py-2 text-xs font-bold text-white shadow-md transition-all flex items-center gap-1.5"
+          class="rounded-lg bg-brand-600 hover:bg-brand-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all flex items-center gap-1.5"
         >
           <span>Acceder al Sistema</span>
           <span>→</span>
@@ -462,23 +468,23 @@ async function submitClub() {
     <div class="max-w-4xl mx-auto">
       <!-- Selector de Tipo de Registro (4 opciones diferenciadas) -->
       <div class="text-center mb-8">
-        <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-white">
+        <h1 class="text-2xl sm:text-3xl font-display font-extrabold text-brand-900">
           Registro Único en el Sistema Deportivo
         </h1>
-        <p class="text-xs sm:text-sm text-slate-400 mt-2 max-w-xl mx-auto">
+        <p class="text-xs sm:text-sm text-slate-600 mt-2 max-w-xl mx-auto">
           Seleccione la categoría correspondiente para iniciar su registro oficial con su formulario específico.
         </p>
 
         <!-- Selector de pestañas -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 p-1.5 bg-slate-800/80 rounded-2xl border border-slate-700/80 backdrop-blur-md">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-6 p-1.5 bg-bone rounded-2xl border border-stone-300/80 shadow-inner">
           <button
             type="button"
             @click="setTab('comunidad')"
             :class="[
               'flex flex-col items-center justify-center py-3 px-2 rounded-xl text-xs font-bold transition-all gap-1.5',
               currentTab === 'comunidad'
-                ? 'bg-amber-500 text-slate-950 shadow-lg font-extrabold scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm font-extrabold'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span class="text-lg">🏛️</span>
@@ -491,8 +497,8 @@ async function submitClub() {
             :class="[
               'flex flex-col items-center justify-center py-3 px-2 rounded-xl text-xs font-bold transition-all gap-1.5',
               currentTab === 'deportista'
-                ? 'bg-cyan-500 text-slate-950 shadow-lg font-extrabold scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm font-extrabold'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span class="text-lg">🏃</span>
@@ -505,8 +511,8 @@ async function submitClub() {
             :class="[
               'flex flex-col items-center justify-center py-3 px-2 rounded-xl text-xs font-bold transition-all gap-1.5',
               currentTab === 'asociacion'
-                ? 'bg-emerald-500 text-slate-950 shadow-lg font-extrabold scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm font-extrabold'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span class="text-lg">🏆</span>
@@ -519,8 +525,8 @@ async function submitClub() {
             :class="[
               'flex flex-col items-center justify-center py-3 px-2 rounded-xl text-xs font-bold transition-all gap-1.5',
               currentTab === 'club'
-                ? 'bg-indigo-500 text-white shadow-lg font-extrabold scale-[1.02]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                ? 'bg-brand-700 text-white shadow-sm font-extrabold'
+                : 'text-slate-700 hover:text-brand-800 hover:bg-surface'
             ]"
           >
             <span class="text-lg">⚽</span>
@@ -530,30 +536,30 @@ async function submitClub() {
       </div>
 
       <!-- Pantalla de Éxito -->
-      <div v-if="submitSuccess" class="rounded-2xl border border-emerald-500/30 bg-emerald-950/40 backdrop-blur-md p-8 text-center space-y-4 shadow-2xl">
-        <div class="h-16 w-16 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-3xl border border-emerald-500/40">
+      <div v-if="submitSuccess" class="rounded-2xl border border-emerald-200 bg-surface p-8 text-center space-y-4 shadow-sm">
+        <div class="h-16 w-16 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl border border-emerald-200">
           ✓
         </div>
-        <h3 class="text-xl font-bold font-display text-emerald-300">
+        <h3 class="text-xl font-bold font-display text-emerald-800">
           {{ submitSuccess.title }}
         </h3>
-        <p class="text-sm text-emerald-100/90 max-w-lg mx-auto">
+        <p class="text-sm text-slate-700 max-w-lg mx-auto">
           {{ submitSuccess.message }}
         </p>
-        <div class="p-3 bg-slate-900/60 rounded-xl inline-block border border-emerald-500/20 text-xs text-slate-300">
-          Cuenta vinculada: <strong class="text-emerald-400">{{ submitSuccess.email }}</strong>
+        <div class="p-3 bg-paper rounded-xl inline-block border border-stone-200 text-xs text-slate-700">
+          Cuenta vinculada: <strong class="text-brand-700">{{ submitSuccess.email }}</strong>
         </div>
         <div class="pt-4 flex items-center justify-center gap-3">
           <router-link
             to="/login"
-            class="rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2.5 text-xs font-bold shadow-lg transition-all"
+            class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white px-6 py-2.5 text-xs font-bold shadow-sm transition-all"
           >
             Ir a Iniciar Sesión →
           </router-link>
           <button
             type="button"
             @click="submitSuccess = null"
-            class="rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 px-4 py-2.5 text-xs font-semibold"
+            class="rounded-xl border border-stone-300 bg-paper hover:bg-bone text-slate-700 px-4 py-2.5 text-xs font-semibold"
           >
             Registrar Otro
           </button>
@@ -561,10 +567,10 @@ async function submitClub() {
       </div>
 
       <!-- Contenedor Principal del Formulario -->
-      <div v-else class="rounded-3xl border border-slate-800 bg-slate-900/90 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
+      <div v-else class="rounded-3xl border border-stone-200/90 bg-surface p-6 sm:p-8 shadow-sm">
         <!-- Error Alert -->
-        <div v-if="submitError" class="mb-6 rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-xs font-semibold text-rose-200 flex items-center gap-3">
-          <span class="text-rose-400 text-lg">⚠️</span>
+        <div v-if="submitError" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-800 flex items-center gap-3">
+          <span class="text-rose-600 text-lg">⚠️</span>
           <span>{{ submitError }}</span>
         </div>
 
@@ -572,16 +578,16 @@ async function submitClub() {
         <!-- FORMULARIO 1: COMUNIDADES RURALES / MANCOMUNIDADES (TAREA 5)      -->
         <!-- ================================================================= -->
         <div v-if="currentTab === 'comunidad'" class="space-y-6">
-          <div class="border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
+          <div class="border-b border-stone-200 pb-4">
+            <div class="flex items-center gap-2 text-brand-700 text-xs font-bold uppercase tracking-wider">
               <span>🏛️ Formulario Oficial</span>
               <span>•</span>
               <span>Comunidades Rurales & Mancomunidades</span>
             </div>
-            <h2 class="text-lg font-bold text-white mt-1">
+            <h2 class="text-lg font-bold text-ink mt-1">
               Registro Comunitario para Solicitud de Materiales y Apoyo
             </h2>
-            <p class="text-xs text-slate-400 mt-1">
+            <p class="text-xs text-slate-600 mt-1">
               Permite a las comunidades rurales acreditarse ante el SEDEDE Chuquisaca para solicitar materiales del inventario oficial y apoyos deportivos.
             </p>
           </div>
@@ -589,127 +595,127 @@ async function submitClub() {
           <form @submit.prevent="submitComunidad" class="space-y-4 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Nombre de la Comunidad o Mancomunidad *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Nombre de la Comunidad o Mancomunidad *</label>
                 <input
                   v-model="formComunidad.nombre"
                   required
                   type="text"
                   placeholder="Ej: Comunidad Rural San Juan de Tarabuco"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">NIT o Código de Identificación Comunal *</label>
+                <label class="block font-semibold text-slate-700 mb-1">NIT o Código de Identificación Comunal *</label>
                 <input
                   v-model="formComunidad.nit"
                   required
                   type="text"
                   placeholder="Ej: 9876543015"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Sigla / Abreviatura</label>
+                <label class="block font-semibold text-slate-700 mb-1">Sigla / Abreviatura</label>
                 <input
                   v-model="formComunidad.sigla"
                   type="text"
                   placeholder="Ej: CRSJ"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Municipio / Provincia *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Municipio / Provincia *</label>
                 <input
                   v-model="formComunidad.direccion"
                   required
                   type="text"
                   placeholder="Ej: Tarabuco, Yamparáez"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Teléfono o Celular de Contacto *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Teléfono o Celular de Contacto *</label>
                 <input
                   v-model="formComunidad.telefono"
                   required
                   type="text"
                   placeholder="Ej: +591 71234567"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div class="rounded-2xl bg-slate-800/50 p-4 border border-slate-700/60 space-y-4">
-              <h4 class="font-bold text-slate-200 flex items-center gap-2">
+            <div class="rounded-2xl bg-paper p-4 border border-stone-200/90 space-y-4">
+              <h4 class="font-bold text-brand-900 flex items-center gap-2">
                 <span>👤 Autoridad Comunal & Credenciales de Acceso</span>
               </h4>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Nombre Completo de la Autoridad Comunal *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Nombre Completo de la Autoridad Comunal *</label>
                   <input
                     v-model="formComunidad.representante_nombre"
                     required
                     type="text"
                     placeholder="Ej: Mallku / Corregidor Pedro Quispe"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico (Usuario de Acceso) *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Correo Electrónico (Usuario de Acceso) *</label>
                   <input
                     v-model="formComunidad.correo"
                     required
                     type="email"
                     placeholder="comunidad@ejemplo.com"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Contraseña de Acceso *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Contraseña de Acceso *</label>
                   <input
                     v-model="formComunidad.password"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Mín. 8: mayúscula, número y símbolo" autocomplete="new-password"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
-                  <PasswordRequisitos :valor="formComunidad.password" oscuro />
+                  <PasswordRequisitos :valor="formComunidad.password" />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Confirmar Contraseña *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Confirmar Contraseña *</label>
                   <input
                     v-model="formComunidad.password_confirm"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Repita la contraseña"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">
+                <label class="block font-semibold text-slate-700 mb-1">
                   Acta de Elección, Posesión Comunal o Personería (PDF o Imagen)
                 </label>
                 <input
                   type="file"
                   accept=".pdf,image/*"
                   @change="onFileChange"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-1 file:text-xs file:font-bold file:text-slate-950 hover:file:bg-amber-400"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:py-1 file:text-xs file:font-bold file:text-white hover:file:bg-brand-700"
                 />
                 <p class="text-[11px] text-slate-500 mt-1">
                   Documento de respaldo que acredita a la autoridad comunal ante el SEDEDE.
@@ -721,7 +727,7 @@ async function submitClub() {
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-3 shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-3 shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <span>{{ isSubmitting ? 'Registrando Comunidad...' : 'Completar Registro de Comunidad' }}</span>
                 <span>→</span>
@@ -734,16 +740,16 @@ async function submitClub() {
         <!-- FORMULARIO 2: DEPORTISTAS (TAREA 3)                              -->
         <!-- ================================================================= -->
         <div v-else-if="currentTab === 'deportista'" class="space-y-6">
-          <div class="border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2 text-cyan-400 text-xs font-bold uppercase tracking-wider">
+          <div class="border-b border-stone-200 pb-4">
+            <div class="flex items-center gap-2 text-brand-700 text-xs font-bold uppercase tracking-wider">
               <span>🏃 Formulario Oficial</span>
               <span>•</span>
               <span>Atletas y Deportistas Federados / Afiliados</span>
             </div>
-            <h2 class="text-lg font-bold text-white mt-1">
+            <h2 class="text-lg font-bold text-ink mt-1">
               Registro Individual de Deportista
             </h2>
-            <p class="text-xs text-slate-400 mt-1">
+            <p class="text-xs text-slate-600 mt-1">
               Filiación en el Registro Departamental de Deportistas para participar en torneos oficiales, rankings y solicitudes de apoyo.
             </p>
           </div>
@@ -751,24 +757,24 @@ async function submitClub() {
           <form @submit.prevent="submitDeportista" class="space-y-4 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Nombres *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Nombres *</label>
                 <input
                   v-model="formDeportista.nombres"
                   required
                   type="text"
                   placeholder="Ej: Marcelo"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Apellidos *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Apellidos *</label>
                 <input
                   v-model="formDeportista.apellidos"
                   required
                   type="text"
                   placeholder="Ej: Martins Moreno"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
@@ -776,20 +782,20 @@ async function submitClub() {
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div class="col-span-2 sm:col-span-2 flex gap-2">
                 <div class="flex-1">
-                  <label class="block font-semibold text-slate-300 mb-1">Cédula de Identidad (CI) *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Cédula de Identidad (CI) *</label>
                   <input
                     v-model="formDeportista.ci"
                     required
                     type="text"
                     placeholder="Ej: 7894561"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                   />
                 </div>
                 <div class="w-24">
-                  <label class="block font-semibold text-slate-300 mb-1">Expedido</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Expedido</label>
                   <select
                     v-model="formDeportista.expedido"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none font-bold"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
                   >
                     <option v-for="exp in expedidosCI" :key="exp" :value="exp">{{ exp }}</option>
                   </select>
@@ -798,13 +804,13 @@ async function submitClub() {
 
               <div>
                 <div class="flex items-center justify-between mb-1">
-                  <label class="block font-semibold text-slate-300">Fecha de Nacimiento *</label>
+                  <label class="block font-semibold text-slate-700">Fecha de Nacimiento *</label>
                   <span
                     v-if="edadDeportista !== null"
                     class="text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 transition-all"
                     :class="esMenorCalculado 
-                      ? 'bg-amber-500/25 text-amber-300 border border-amber-500/40 shadow-xs' 
-                      : 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'"
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300' 
+                      : 'bg-emerald-100 text-emerald-800 border border-emerald-300'"
                   >
                     <span>{{ esMenorCalculado ? '👶 Menor de Edad' : '👤 Mayor de Edad' }}</span>
                     <span>({{ edadDeportista }} años)</span>
@@ -814,15 +820,15 @@ async function submitClub() {
                   v-model="formDeportista.fecha_nacimiento"
                   required
                   type="date"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Sexo *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Sexo *</label>
                 <select
                   v-model="formDeportista.sexo"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none font-bold"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
                 >
                   <option value="M">Masculino</option>
                   <option value="F">Femenino</option>
@@ -833,20 +839,20 @@ async function submitClub() {
             <!-- Disciplina y Afiliación -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Disciplina Deportiva *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Disciplina Deportiva *</label>
                 <select
                   v-model="formDeportista.disciplina"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none font-bold"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
                 >
                   <option v-for="d in disciplinasDisponibles" :key="d" :value="d">{{ d }}</option>
                 </select>
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Asociación Departamental</label>
+                <label class="block font-semibold text-slate-700 mb-1">Asociación Departamental</label>
                 <select
                   v-model="formDeportista.asociacion_id"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none"
                 >
                   <option value="">(Sin asociación directa)</option>
                   <option v-for="a in asociacionesDeLaDisciplina" :key="a.id" :value="a.id">
@@ -856,10 +862,10 @@ async function submitClub() {
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Club Deportivo de Afiliación</label>
+                <label class="block font-semibold text-slate-700 mb-1">Club Deportivo de Afiliación</label>
                 <select
                   v-model="formDeportista.club_id"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none"
                 >
                   <option value="">(Sin club afiliado)</option>
                   <option v-for="c in clubesFiltrados" :key="c.id" :value="c.id">
@@ -872,26 +878,26 @@ async function submitClub() {
             <!-- Apartado de Tutor Legal (Desplegado ÚNICAMENTE si la fecha de nacimiento ingresada indica que es menor de edad) -->
             <div
               v-if="esMenorCalculado"
-              class="rounded-2xl border border-amber-500/50 bg-gradient-to-br from-amber-950/40 via-slate-900/90 to-slate-900/95 p-5 space-y-4 shadow-xl ring-1 ring-amber-500/20 transition-all duration-300"
+              class="rounded-2xl border border-amber-300 bg-amber-50/80 p-5 space-y-4 shadow-xs transition-all duration-300"
             >
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-500/25 pb-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-200 pb-3">
                 <div class="flex items-center gap-2.5">
                   <span class="text-2xl">🛡️</span>
                   <div>
-                    <h4 class="font-bold text-amber-300 text-xs flex items-center gap-2">
+                    <h4 class="font-bold text-amber-950 text-xs flex items-center gap-2">
                       <span>Apartado Obligatorio: Tutor Legal o Apoderado</span>
-                      <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[10px] font-black border border-amber-500/40">
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black border border-amber-300">
                         {{ edadDeportista !== null ? `${edadDeportista} Años (Menor de Edad)` : 'Menor de Edad' }}
                       </span>
                     </h4>
-                    <p class="text-[11px] text-amber-200/80 mt-0.5">
+                    <p class="text-[11px] text-amber-900/80 mt-0.5">
                       Desplegado automáticamente según la fecha de nacimiento ingresada. Todo deportista menor de 18 años requiere datos y autorización de su tutor legal acreditado.
                     </p>
                   </div>
                 </div>
 
                 <div class="flex items-center gap-2 shrink-0">
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold border border-amber-500/30">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold border border-amber-300">
                     ✓ Requerido por Ley
                   </span>
                 </div>
@@ -899,33 +905,33 @@ async function submitClub() {
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Nombre Completo del Tutor *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Nombre Completo del Tutor *</label>
                   <input
                     v-model="formDeportista.tutor_nombre"
                     :required="esMenorCalculado"
                     type="text"
                     placeholder="Ej: Marcelo Martins Padre"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Cédula de Identidad (CI) Tutor *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Cédula de Identidad (CI) Tutor *</label>
                   <input
                     v-model="formDeportista.tutor_ci"
                     :required="esMenorCalculado"
                     type="text"
                     placeholder="Ej: 3456789 CH"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Teléfono / WhatsApp Tutor *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Teléfono / WhatsApp Tutor *</label>
                   <input
                     v-model="formDeportista.tutor_telefono"
                     :required="esMenorCalculado"
                     type="text"
                     placeholder="Ej: +591 76543210"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-amber-500 focus:outline-none"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -934,51 +940,51 @@ async function submitClub() {
             <!-- Contacto y Credenciales -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Teléfono / WhatsApp *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Teléfono / WhatsApp *</label>
                 <input
                   v-model="formDeportista.telefono"
                   required
                   type="text"
                   placeholder="Ej: +591 72345678"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                 />
               </div>
 
               <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico (Para Iniciar Sesión) *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Correo Electrónico (Para Iniciar Sesión) *</label>
                 <input
                   v-model="formDeportista.email"
                   required
                   type="email"
                   placeholder="atleta@ejemplo.com"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                 />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Contraseña *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Contraseña *</label>
                 <input
                   v-model="formDeportista.password"
                   required
                   type="password"
                   minlength="8"
                   placeholder="Mín. 8: mayúscula, número y símbolo" autocomplete="new-password"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                 />
-                <PasswordRequisitos :valor="formDeportista.password" oscuro />
+                <PasswordRequisitos :valor="formDeportista.password" />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Confirmar Contraseña *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Confirmar Contraseña *</label>
                 <input
                   v-model="formDeportista.password_confirm"
                   required
                   type="password"
                   minlength="8"
                   placeholder="Repita la contraseña"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -987,7 +993,7 @@ async function submitClub() {
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-6 py-3 shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-3 shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <span>{{ isSubmitting ? 'Registrando Deportista...' : 'Completar Registro de Deportista' }}</span>
                 <span>→</span>
@@ -1000,73 +1006,73 @@ async function submitClub() {
         <!-- FORMULARIO 3: ASOCIACIONES DEPARTAMENTALES (TAREA 3)             -->
         <!-- ================================================================= -->
         <div v-else-if="currentTab === 'asociacion'" class="space-y-6">
-          <div class="border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+          <div class="border-b border-stone-200 pb-4">
+            <div class="flex items-center gap-2 text-brand-700 text-xs font-bold uppercase tracking-wider">
               <span>🏆 Formulario Oficial</span>
               <span>•</span>
               <span>Asociaciones Deportivas Departamentales</span>
             </div>
-            <h2 class="text-lg font-bold text-white mt-1">
+            <h2 class="text-lg font-bold text-ink mt-1">
               Registro de Asociación Departamental de Chuquisaca
             </h2>
-            <p class="text-xs text-slate-400 mt-1">
-              Registro institucional de la directiva y personería para gestión del POA, calendarios anuales, torneos y asignación de escenarios.
+            <p class="text-xs text-slate-600 mt-1">
+              Registro institucional de la directiva y personería para gestión de clubes afiliados, calendarios anuales, torneos y deportistas.
             </p>
           </div>
 
           <form @submit.prevent="submitAsociacion" class="space-y-4 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-300 mb-1">Nombre Oficial de la Asociación *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Nombre Oficial de la Asociación *</label>
                 <input
                   v-model="formAsociacion.nombre"
                   required
                   type="text"
                   placeholder="Ej: Asociación Departamental de Tenis de Chuquisaca"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Sigla *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Sigla *</label>
                 <input
                   v-model="formAsociacion.sigla"
                   required
                   type="text"
                   placeholder="Ej: ADTC"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">NIT Oficial *</label>
+                <label class="block font-semibold text-slate-700 mb-1">NIT Oficial *</label>
                 <input
                   v-model="formAsociacion.nit"
                   required
                   type="text"
                   placeholder="Ej: 1020304050"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Nº Resolución Personería Jurídica *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Nº Resolución Personería Jurídica *</label>
                 <input
                   v-model="formAsociacion.personeria_juridica"
                   required
                   type="text"
                   placeholder="Ej: RAP-045/2019"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Tipo de Disciplina *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Tipo de Disciplina *</label>
                 <select
                   v-model="formAsociacion.tipo_disciplina"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-emerald-500 focus:outline-none font-bold"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
                 >
                   <option value="individual">Individual</option>
                   <option value="conjunto">Conjunto</option>
@@ -1076,77 +1082,77 @@ async function submitClub() {
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Disciplina Principal Federada *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Disciplina Principal Federada *</label>
                 <select
                   v-model="formAsociacion.disciplina_principal"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-emerald-500 focus:outline-none font-bold"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
                 >
                   <option v-for="d in disciplinasDisponibles" :key="d" :value="d">{{ d }}</option>
                 </select>
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Teléfono Institucional *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Teléfono Institucional *</label>
                 <input
                   v-model="formAsociacion.telefono"
                   required
                   type="text"
                   placeholder="Ej: +591 4 6451234"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div class="rounded-2xl bg-slate-800/50 p-4 border border-slate-700/60 space-y-4">
-              <h4 class="font-bold text-slate-200">👤 Representante Legal & Credenciales</h4>
+            <div class="rounded-2xl bg-paper p-4 border border-stone-200/90 space-y-4">
+              <h4 class="font-bold text-brand-900">👤 Representante Legal & Credenciales</h4>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Nombre del Presidente / Representante *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Nombre del Presidente / Representante *</label>
                   <input
                     v-model="formAsociacion.representante_nombre"
                     required
                     type="text"
                     placeholder="Ej: Lic. Carlos Miranda"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Correo Institucional (Acceso al Sistema) *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Correo Institucional (Acceso al Sistema) *</label>
                   <input
                     v-model="formAsociacion.correo"
                     required
                     type="email"
                     placeholder="asociacion@ejemplo.com"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Contraseña *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Contraseña *</label>
                   <input
                     v-model="formAsociacion.password"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Mín. 8: mayúscula, número y símbolo" autocomplete="new-password"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
-                  <PasswordRequisitos :valor="formAsociacion.password" oscuro />
+                  <PasswordRequisitos :valor="formAsociacion.password" />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Confirmar Contraseña *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Confirmar Contraseña *</label>
                   <input
                     v-model="formAsociacion.password_confirm"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Repita la contraseña"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1156,7 +1162,7 @@ async function submitClub() {
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-6 py-3 shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-3 shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <span>{{ isSubmitting ? 'Registrando Asociación...' : 'Completar Registro de Asociación' }}</span>
                 <span>→</span>
@@ -1169,27 +1175,27 @@ async function submitClub() {
         <!-- FORMULARIO 4: CLUBES DEPORTIVOS (TAREA 3)                        -->
         <!-- ================================================================= -->
         <div v-else-if="currentTab === 'club'" class="space-y-6">
-          <div class="border-b border-slate-800 pb-4">
-            <div class="flex items-center gap-2 text-indigo-400 text-xs font-bold uppercase tracking-wider">
+          <div class="border-b border-stone-200 pb-4">
+            <div class="flex items-center gap-2 text-brand-700 text-xs font-bold uppercase tracking-wider">
               <span>⚽ Formulario Oficial</span>
               <span>•</span>
               <span>Clubes Deportivos Afiliados</span>
             </div>
-            <h2 class="text-lg font-bold text-white mt-1">
+            <h2 class="text-lg font-bold text-ink mt-1">
               Registro y Afiliación de Club Deportivo
             </h2>
-            <p class="text-xs text-slate-400 mt-1">
+            <p class="text-xs text-slate-600 mt-1">
               Inscripción de personería y directiva de clubes para afiliar deportistas y postular a competencias oficiales.
             </p>
           </div>
 
           <form @submit.prevent="submitClub" class="space-y-4 text-xs">
             <div>
-              <label class="block font-semibold text-slate-300 mb-1">Asociación Departamental a la que se Afilia *</label>
+              <label class="block font-semibold text-slate-700 mb-1">Asociación Departamental a la que se Afilia *</label>
               <select
                 v-model="formClub.asociacion_id"
                 required
-                class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100 focus:border-indigo-500 focus:outline-none font-bold"
+                class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink focus:border-brand-600 focus:outline-none font-bold"
               >
                 <option value="" disabled>Seleccione una Asociación...</option>
                 <option v-for="a in catalogos.asociaciones" :key="a.id" :value="a.id">
@@ -1200,111 +1206,111 @@ async function submitClub() {
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="sm:col-span-2">
-                <label class="block font-semibold text-slate-300 mb-1">Nombre Oficial del Club Deportivo *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Nombre Oficial del Club Deportivo *</label>
                 <input
                   v-model="formClub.nombre"
                   required
                   type="text"
                   placeholder="Ej: Club Deportivo Fancesa"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Sigla *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Sigla *</label>
                 <input
                   v-model="formClub.sigla"
                   required
                   type="text"
                   placeholder="Ej: FNC"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Personería Jurídica / Registro</label>
+                <label class="block font-semibold text-slate-700 mb-1">Personería Jurídica / Registro</label>
                 <input
                   v-model="formClub.personeria_juridica"
                   type="text"
                   placeholder="Ej: Res. Prefectural 112/08"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Sede / Cancha habitual</label>
+                <label class="block font-semibold text-slate-700 mb-1">Sede / Cancha habitual</label>
                 <input
                   v-model="formClub.direccion"
                   type="text"
                   placeholder="Ej: Barrio San José, Sucre"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label class="block font-semibold text-slate-300 mb-1">Teléfono o Celular *</label>
+                <label class="block font-semibold text-slate-700 mb-1">Teléfono o Celular *</label>
                 <input
                   v-model="formClub.telefono"
                   required
                   type="text"
                   placeholder="Ej: +591 74567890"
-                  class="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2.5 text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                  class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/15 focus:outline-none"
                 />
               </div>
             </div>
 
-            <div class="rounded-2xl bg-slate-800/50 p-4 border border-slate-700/60 space-y-4">
-              <h4 class="font-bold text-slate-200">👤 Directorio / Presidente & Credenciales</h4>
+            <div class="rounded-2xl bg-paper p-4 border border-stone-200/90 space-y-4">
+              <h4 class="font-bold text-brand-900">👤 Directorio / Presidente & Credenciales</h4>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Nombre del Presidente / Delegado *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Nombre del Presidente / Delegado *</label>
                   <input
                     v-model="formClub.presidente_nombre"
                     required
                     type="text"
                     placeholder="Ej: Juan Pérez"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Correo Electrónico (Acceso del Club) *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Correo Electrónico (Acceso del Club) *</label>
                   <input
                     v-model="formClub.email"
                     required
                     type="email"
                     placeholder="club@ejemplo.com"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Contraseña *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Contraseña *</label>
                   <input
                     v-model="formClub.password"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Mín. 8: mayúscula, número y símbolo" autocomplete="new-password"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
-                  <PasswordRequisitos :valor="formClub.password" oscuro />
+                  <PasswordRequisitos :valor="formClub.password" />
                 </div>
 
                 <div>
-                  <label class="block font-semibold text-slate-300 mb-1">Confirmar Contraseña *</label>
+                  <label class="block font-semibold text-slate-700 mb-1">Confirmar Contraseña *</label>
                   <input
                     v-model="formClub.password_confirm"
                     required
                     type="password"
                     minlength="8"
                     placeholder="Repita la contraseña"
-                    class="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-slate-100"
+                    class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-ink placeholder:text-slate-400 focus:border-brand-600 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1314,7 +1320,7 @@ async function submitClub() {
               <button
                 type="submit"
                 :disabled="isSubmitting"
-                class="rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-6 py-3 shadow-lg transition-all flex items-center gap-2 disabled:opacity-50"
+                class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-3 shadow-sm transition-all flex items-center gap-2 disabled:opacity-50"
               >
                 <span>{{ isSubmitting ? 'Registrando Club...' : 'Completar Registro de Club' }}</span>
                 <span>→</span>
