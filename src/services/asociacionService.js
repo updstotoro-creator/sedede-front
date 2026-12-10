@@ -36,6 +36,49 @@ export const asociacionService = {
     return data.data
   },
 
+  // RF1: requisitos de base social (incluye municipales integradas si es departamental)
+  async getRequisitos(id) {
+    const { data } = await api.get(`/asociaciones/${id}/requisitos`)
+    return data.data
+  },
+
+  // Integra una asociación municipal a una departamental (Ley 339/2017 art. 15.II)
+  async integrarMunicipal(id, asociacionMunicipalId) {
+    const { data } = await api.post(`/asociaciones/${id}/municipales`, {
+      asociacion_municipal_id: asociacionMunicipalId,
+    })
+    return data.data
+  },
+
+  // Quita la integración municipal (baja lógica; se puede volver a integrar)
+  async desintegrarMunicipal(id, municipalId) {
+    const { data } = await api.delete(`/asociaciones/${id}/municipales/${municipalId}`)
+    return data.data
+  },
+
+  // Directivos (RF3): no se borran, se cierra o reabre el mandato
+  async listDirectivos(asociacionId) {
+    const auth = useAuthStore();
+    if (!auth.can('asociaciones.ver_miembros')) return [];
+    const { data } = await api.get(`/asociaciones/${asociacionId}/directivos`, { params: { per_page: 100 } })
+    return Array.isArray(data.data) ? data.data : (data.data?.data || [])
+  },
+
+  async createDirectivo(asociacionId, payload) {
+    const { data } = await api.post(`/asociaciones/${asociacionId}/directivos`, payload)
+    return data.data
+  },
+
+  async deshabilitarDirectivo(asociacionId, directivoId) {
+    const { data } = await api.delete(`/asociaciones/${asociacionId}/directivos/${directivoId}`)
+    return data.data
+  },
+
+  async habilitarDirectivo(asociacionId, directivoId) {
+    const { data } = await api.post(`/asociaciones/${asociacionId}/directivos/${directivoId}/reactivar`)
+    return data.data
+  },
+
   // Clubes
   async listClubes(asociacionId) {
     const auth = useAuthStore();
