@@ -3,6 +3,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { tramiteService } from '../services/tramiteService'
 import { deportistaService } from '../services/deportistaService'
+import { asociacionService } from '../services/asociacionService'
 import { calendarioAnualService } from '../services/calendarioAnualService'
 import TramiteEtapaWorkspace from '../components/tramites/TramiteEtapaWorkspace.vue'
 import {
@@ -19,10 +20,19 @@ import {
 
 const auth = useAuthStore()
 const isDeportista = computed(() => auth.user?.role?.nombre === 'deportista')
-const isSoloSeguimiento = computed(() => ['asociacion', 'coordinador_asociacion', 'club'].includes(auth.user?.role?.nombre))
+const isAsociacion = computed(() => ['asociacion', 'coordinador_asociacion'].includes(auth.user?.role?.nombre))
+const isClub = computed(() => auth.user?.role?.nombre === 'club')
+const isSoloSeguimiento = computed(() => isClub.value)
+
+function esSoloLecturaParaTramite(tramite) {
+  if (isClub.value) return true
+  if (isAsociacion.value) return tramite?.tipo_solicitante !== 'asociacion'
+  return false
+}
 
 const tramites = ref([])
 const deportistas = ref([])
+const asociaciones = ref([])
 const eventosCalendario = ref([])
 const selectedEventoId = ref('')
 
@@ -107,7 +117,9 @@ const ETAPAS_PROCEDIMIENTO = [
 
 // Formulario de Nueva Solicitud (Etapa 1: Registro)
 const form = reactive({
+  tipo_solicitante: 'deportista',
   deportista_id: '',
+  asociacion_id: '',
   tipo_solicitud: 'Apoyo Económico',
   evento_nombre: '',
   fecha_evento: '',
@@ -118,6 +130,16 @@ const form = reactive({
   cuenta_sigep: '',
   observaciones: '',
   exencion_administrador: false,
+  transporte: {
+    origen: 'Sucre',
+    destino: '',
+    fecha_salida: '',
+    fecha_retorno: '',
+    cantidad_pasajeros: '',
+    seleccion_nombre: '',
+    requiere_combustible: true,
+    litros_estimados: '',
+  },
 })
 
 // Archivos subidos directamente en Etapa 1: Registro
@@ -131,6 +153,7 @@ const archivos = reactive({
   doc_tutor_ci: null,
   doc_material: null,
   doc_resultados: null,
+  doc_ruta_transporte: null,
 })
 
 
@@ -183,6 +206,12 @@ const requisitoObsForm = reactive({
 const showRequisitoObsModal = ref(false)
 
 const activeAsociacionId = computed(() => {
+  if (isAsociacion.value) {
+    return auth.user?.asociacion_id ? Number(auth.user.asociacion_id) : null
+  }
+  if (form.tipo_solicitante === 'asociacion') {
+    return form.asociacion_id ? Number(form.asociacion_id) : null
+  }
   if (isDeportista.value) {
     const id = miPerfilDeportista.value?.asociacion_id || miPerfilDeportista.value?.asociacion?.id
     return id ? Number(id) : null
@@ -196,6 +225,10 @@ const activeAsociacionId = computed(() => {
 })
 
 const activeAsociacionNombre = computed(() => {
+  if (isAsociacion.value || form.tipo_solicitante === 'asociacion') {
+    const found = asociaciones.value.find(a => Number(a.id) === activeAsociacionId.value)
+    return found?.nombre || 'Asociación Departamental'
+  }
   if (isDeportista.value) {
     return miPerfilDeportista.value?.asociacion?.nombre || miPerfilDeportista.value?.disciplina || 'Tu Asociación'
   }
@@ -241,20 +274,32 @@ function onEventoSelectChange() {
 }
 
 function resetForm() {
+  form.tipo_solicitante = isAsociacion.value ? 'asociacion' : 'deportista'
   form.deportista_id = isDeportista.value ? (miPerfilDeportista.value?.id || '') : ''
-  form.tipo_solicitud = 'Apoyo Económico'
+  form.asociacion_id = isAsociacion.value ? (auth.user?.asociacion_id || '') : ''
+  form.tipo_solicitud = isAsociacion.value ? 'Transporte' : 'Apoyo Económico'
   form.evento_nombre = ''
   form.fecha_evento = ''
   form.monto_solicitado = ''
-  form.es_menor_edad = miPerfilDeportista.value?.es_menor_de_edad || false
+  form.es_menor_edad = (!isAsociacion.value && miPerfilDeportista.value?.es_menor_de_edad) || false
   form.tutor_nombre = miPerfilDeportista.value?.tutor_nombre || ''
   form.tutor_ci = miPerfilDeportista.value?.tutor_ci || ''
   form.cuenta_sigep = miPerfilDeportista.value?.sigep_cuenta || ''
   form.observaciones = ''
   form.exencion_administrador = false
+  Object.assign(form.transporte, {
+    origen: 'Sucre',
+    destino: '',
+    fecha_salida: '',
+    fecha_retorno: '',
+    cantidad_pasajeros: '',
+    seleccion_nombre: '',
+    requiere_combustible: true,
+    litros_estimados: '',
+  })
   formError.value = ''
   limpiarErroresCampo()
-  if (edadSolicitante.value !== null) {
+  if (form.tipo_solicitante === 'deportista' && edadSolicitante.value !== null) {
     form.es_menor_edad = edadSolicitante.value < 18
   }
 
@@ -269,6 +314,7 @@ function resetForm() {
   archivos.doc_tutor_ci = null
   archivos.doc_material = null
   archivos.doc_resultados = null
+  archivos.doc_ruta_transporte = null
 }
 
 async function fetchTramites() {
@@ -319,12 +365,21 @@ function matchesFilter(tramite, filter) {
 }
 
 async function fetchDeportistas() {
-  if (isDeportista.value) return
+  if (isDeportista.value || isAsociacion.value) return
   try {
     const res = await deportistaService.list()
     deportistas.value = res.items || []
   } catch (e) {
     console.error('Error cargando deportistas:', e)
+  }
+}
+
+async function fetchAsociaciones() {
+  if (isDeportista.value || isClub.value) return
+  try {
+    asociaciones.value = await asociacionService.list()
+  } catch (e) {
+    console.error('Error cargando asociaciones:', e)
   }
 }
 
@@ -385,9 +440,12 @@ const filteredTramitesList = computed(() => {
     list = list.filter(t =>
       t.codigo_tramite?.toLowerCase().includes(q) ||
       t.evento_nombre?.toLowerCase().includes(q) ||
+      t.tipo_solicitud?.toLowerCase().includes(q) ||
       t.deportista?.nombres?.toLowerCase().includes(q) ||
       t.deportista?.apellidos?.toLowerCase().includes(q) ||
       t.deportista?.asociacion?.nombre?.toLowerCase().includes(q) ||
+      t.asociacion?.nombre?.toLowerCase().includes(q) ||
+      t.bitacora_bus?.bus?.codigo_interno?.toLowerCase().includes(q) ||
       t.estado?.toLowerCase().includes(q)
     )
   }
@@ -459,22 +517,30 @@ async function crearTramite() {
 
   // Un adulto no se declara menor, y la categoría del evento manda sobre la
   // edad: un deportista de 36 años no entra a un "Sub-15".
-  if (edadSolicitante.value !== null) {
-    if (form.es_menor_edad && edadSolicitante.value >= 18) {
-      fieldErrors.es_menor_edad = `Según su fecha de nacimiento el deportista tiene ${edadSolicitante.value} años: no es menor de edad.`
+  if (form.tipo_solicitante === 'deportista') {
+    if (edadSolicitante.value !== null) {
+      if (form.es_menor_edad && edadSolicitante.value >= 18) {
+        fieldErrors.es_menor_edad = `Según su fecha de nacimiento el deportista tiene ${edadSolicitante.value} años: no es menor de edad.`
+      }
+      const limite = limiteEdadCategoria(selectedEventoObj.value?.categoria || selectedEventoObj.value?.nombre_evento)
+      const edadAlEvento = edadA(fechaNacimientoSolicitante.value, form.fecha_evento || new Date())
+      if (limite !== null && edadAlEvento !== null && edadAlEvento > limite) {
+        fieldErrors.evento = `El evento es de categoría Sub-${limite} y el deportista tendrá ${edadAlEvento} años: no corresponde a su categoría.`
+      }
     }
-    const limite = limiteEdadCategoria(selectedEventoObj.value?.categoria || selectedEventoObj.value?.nombre_evento)
-    const edadAlEvento = edadA(fechaNacimientoSolicitante.value, form.fecha_evento || new Date())
-    if (limite !== null && edadAlEvento !== null && edadAlEvento > limite) {
-      fieldErrors.evento = `El evento es de categoría Sub-${limite} y el deportista tendrá ${edadAlEvento} años: no corresponde a su categoría.`
+
+    if (form.es_menor_edad) {
+      const errNombre = errorNombrePersona(form.tutor_nombre, 'nombre del tutor')
+      if (errNombre) fieldErrors.tutor_nombre = errNombre
+      const errTutorCi = errorCI(form.tutor_ci, 'C.I. del tutor')
+      if (errTutorCi) fieldErrors.tutor_ci = errTutorCi
     }
   }
 
-  if (form.es_menor_edad) {
-    const errNombre = errorNombrePersona(form.tutor_nombre, 'nombre del tutor')
-    if (errNombre) fieldErrors.tutor_nombre = errNombre
-    const errTutorCi = errorCI(form.tutor_ci, 'C.I. del tutor')
-    if (errTutorCi) fieldErrors.tutor_ci = errTutorCi
+  if (form.tipo_solicitud === 'Transporte' && form.transporte.fecha_salida && form.transporte.fecha_retorno) {
+    if (form.transporte.fecha_retorno < form.transporte.fecha_salida) {
+      fieldErrors.transporte_fecha = 'La fecha de retorno debe ser igual o posterior a la fecha de salida.'
+    }
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -485,17 +551,34 @@ async function crearTramite() {
 
   try {
     const formData = new FormData()
-    if (form.deportista_id) formData.append('deportista_id', form.deportista_id)
+    formData.append('tipo_solicitante', form.tipo_solicitante)
+    if (form.tipo_solicitante === 'deportista' && form.deportista_id) {
+      formData.append('deportista_id', form.deportista_id)
+    }
+    if (form.tipo_solicitante === 'asociacion' && (form.asociacion_id || auth.user?.asociacion_id)) {
+      formData.append('asociacion_id', form.asociacion_id || auth.user.asociacion_id)
+    }
     formData.append('tipo_solicitud', form.tipo_solicitud)
     formData.append('evento_nombre', form.evento_nombre)
     formData.append('fecha_evento', form.fecha_evento)
     formData.append('monto_solicitado', form.monto_solicitado)
-    formData.append('es_menor_edad', form.es_menor_edad ? '1' : '0')
-    if (form.tutor_nombre) formData.append('tutor_nombre', form.tutor_nombre)
-    if (form.tutor_ci) formData.append('tutor_ci', form.tutor_ci)
+    formData.append('es_menor_edad', form.tipo_solicitante === 'deportista' && form.es_menor_edad ? '1' : '0')
+    if (form.tipo_solicitante === 'deportista' && form.tutor_nombre) formData.append('tutor_nombre', form.tutor_nombre)
+    if (form.tipo_solicitante === 'deportista' && form.tutor_ci) formData.append('tutor_ci', form.tutor_ci)
     if (form.cuenta_sigep) formData.append('cuenta_sigep', form.cuenta_sigep)
     if (form.observaciones) formData.append('observaciones', form.observaciones)
     if (form.exencion_administrador) formData.append('exencion_administrador', '1')
+
+    if (form.tipo_solicitud === 'Transporte') {
+      formData.append('datos_transporte[origen]', form.transporte.origen || 'Sucre')
+      if (form.transporte.destino) formData.append('datos_transporte[destino]', form.transporte.destino)
+      if (form.transporte.fecha_salida) formData.append('datos_transporte[fecha_salida]', form.transporte.fecha_salida)
+      if (form.transporte.fecha_retorno) formData.append('datos_transporte[fecha_retorno]', form.transporte.fecha_retorno)
+      if (form.transporte.cantidad_pasajeros) formData.append('datos_transporte[cantidad_pasajeros]', form.transporte.cantidad_pasajeros)
+      if (form.transporte.seleccion_nombre) formData.append('datos_transporte[seleccion_nombre]', form.transporte.seleccion_nombre)
+      formData.append('datos_transporte[requiere_combustible]', form.transporte.requiere_combustible ? '1' : '0')
+      if (form.transporte.litros_estimados) formData.append('datos_transporte[litros_estimados]', form.transporte.litros_estimados)
+    }
 
     // Adjuntar archivos de requisitos cargados directamente en el registro
     for (const [key, file] of Object.entries(archivos)) {
@@ -547,6 +630,7 @@ async function guardarValidacionRequisito() {
 
 onMounted(async () => {
   await fetchMiPerfil()
+  await fetchAsociaciones()
   await fetchEventosCalendario()
   await fetchTramites()
   await fetchDeportistas()
@@ -564,17 +648,17 @@ onMounted(async () => {
       <div>
         <div class="flex items-center gap-2">
           <span class="rounded bg-brand-100 px-2 py-0.5 font-bold text-brand-800 text-[11px]">
-            {{ isDeportista ? 'Portal del Atleta' : (isSoloSeguimiento ? 'Solo Consulta / Seguimiento' : 'Gestión Departamental') }}
+            {{ isDeportista ? 'Portal del Atleta' : (isAsociacion ? 'Portal de Asociación Departamental' : (isSoloSeguimiento ? 'Solo Consulta / Seguimiento' : 'Gestión Departamental')) }}
           </span>
           <span class="rounded bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[11px] font-bold">
             17 Etapas Normativas
           </span>
         </div>
         <h1 class="font-display text-2xl font-bold text-brand-700 mt-1">
-          {{ isDeportista ? 'Mis Trámites y Solicitudes de Apoyo' : (isSoloSeguimiento ? 'Seguimiento de Trámites de Mis Deportistas' : 'Trámites y Apoyos a Deportistas') }}
+          {{ isDeportista ? 'Mis Trámites y Solicitudes de Apoyo' : (isAsociacion ? 'Solicitudes de Asociación y Seguimiento de Deportistas' : (isSoloSeguimiento ? 'Seguimiento de Trámites de Mis Deportistas' : 'Trámites y Apoyos a Deportistas y Asociaciones')) }}
         </h1>
         <p class="text-xs text-slate-500">
-          {{ isDeportista ? 'Consulta el avance en vivo de tus solicitudes o registra una nueva con requisitos digitales.' : (isSoloSeguimiento ? 'Vista de solo lectura del flujo y la etapa actual de los trámites de sus deportistas.' : 'Administración y seguimiento del flujo oficial de apoyos deportivos.') }}
+          {{ isDeportista ? 'Consulta el avance en vivo de tus solicitudes o registra una nueva con requisitos digitales.' : (isAsociacion ? 'Solicita apoyo institucional (incluido Transporte/Bus SEDEDE para selecciones) con seguimiento etapa por etapa.' : (isSoloSeguimiento ? 'Vista de solo lectura del flujo y la etapa actual de los trámites de sus deportistas.' : 'Administración y seguimiento del flujo oficial de apoyos deportivos y transporte.')) }}
         </p>
       </div>
 
@@ -746,10 +830,11 @@ onMounted(async () => {
                 <!-- Solicitante -->
                 <td class="py-3 px-4">
                   <div class="font-bold text-slate-800 group-hover:text-brand-700 transition-colors">
-                    {{ t.deportista?.nombres }} {{ t.deportista?.apellidos }}
+                    <span v-if="t.tipo_solicitante === 'asociacion'" class="mr-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">🏛️ Asociación</span>
+                    {{ t.tipo_solicitante === 'asociacion' ? (t.asociacion?.nombre || 'Asociación Departamental') : `${t.deportista?.nombres || ''} ${t.deportista?.apellidos || ''}` }}
                   </div>
                   <div class="text-[11px] text-slate-400">
-                    {{ t.deportista?.asociacion?.nombre || 'Deporte Chuquisaca' }}
+                    {{ t.tipo_solicitante === 'asociacion' ? (t.asociacion?.deporte || 'Selección Departamental') : (t.deportista?.asociacion?.nombre || 'Deporte Chuquisaca') }}
                   </div>
                 </td>
                 <!-- Evento Deportivo -->
@@ -766,8 +851,12 @@ onMounted(async () => {
                   <div class="font-bold font-mono text-slate-800">
                     Bs {{ Number(t.monto_solicitado).toLocaleString('es-BO', {minimumFractionDigits: 2}) }}
                   </div>
-                  <div class="text-[10px] text-slate-400">
-                    {{ t.tipo_solicitud }}
+                  <div class="text-[10px] text-slate-400 flex items-center gap-1 flex-wrap">
+                    <span v-if="t.tipo_solicitud === 'Transporte'" class="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">🚌 Transporte</span>
+                    <span v-else>{{ t.tipo_solicitud }}</span>
+                    <span v-if="t.bitacora_bus?.bus" class="rounded bg-emerald-100 px-1.5 py-0.5 font-mono font-bold text-emerald-800">
+                      {{ t.bitacora_bus.bus.codigo_interno }}
+                    </span>
                   </div>
                 </td>
                 <!-- Etapa & Estado -->
@@ -862,21 +951,34 @@ onMounted(async () => {
         <!-- Ficha de datos clave -->
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
           <div>
-            <span class="text-slate-400 block font-medium">Solicitante:</span>
+            <span class="text-slate-400 block font-medium">{{ selectedTramite.tipo_solicitante === 'asociacion' ? 'Asociación Solicitante:' : 'Solicitante:' }}</span>
             <strong class="text-slate-800 text-sm">
-              {{ selectedTramite.deportista?.nombres }} {{ selectedTramite.deportista?.apellidos }}
+              {{ selectedTramite.tipo_solicitante === 'asociacion' ? (selectedTramite.asociacion?.nombre || 'Asociación Departamental') : `${selectedTramite.deportista?.nombres || ''} ${selectedTramite.deportista?.apellidos || ''}` }}
             </strong>
             <span class="block text-[11px] text-slate-500">
-              CI: {{ selectedTramite.deportista?.ci }}
-              <span v-if="selectedTramite.es_menor_edad" class="text-amber-700 font-bold ml-1">(Menor)</span>
+              <template v-if="selectedTramite.tipo_solicitante === 'asociacion'">
+                Institucional ({{ selectedTramite.tipo_solicitud }})
+              </template>
+              <template v-else>
+                CI: {{ selectedTramite.deportista?.ci }}
+                <span v-if="selectedTramite.es_menor_edad" class="text-amber-700 font-bold ml-1">(Menor)</span>
+              </template>
             </span>
           </div>
           <div>
-            <span class="text-slate-400 block font-medium">Disciplina / Asociación:</span>
+            <span class="text-slate-400 block font-medium">{{ selectedTramite.bitacora_bus ? 'Bus y Chofer Asignados:' : 'Disciplina / Asociación:' }}</span>
             <strong class="text-slate-800 text-sm">
-              {{ selectedTramite.deportista?.asociacion?.nombre || 'Deporte General' }}
+              <template v-if="selectedTramite.bitacora_bus">
+                {{ selectedTramite.bitacora_bus.bus?.codigo_interno }} ({{ selectedTramite.bitacora_bus.bus?.placa }})
+              </template>
+              <template v-else>
+                {{ selectedTramite.asociacion?.nombre || selectedTramite.deportista?.asociacion?.nombre || 'Deporte General' }}
+              </template>
             </strong>
-            <span v-if="selectedTramite.deportista?.club" class="block text-[11px] text-slate-500">
+            <span v-if="selectedTramite.bitacora_bus?.chofer" class="block text-[11px] text-emerald-700 font-semibold">
+              Chofer: {{ selectedTramite.bitacora_bus.chofer.name }}
+            </span>
+            <span v-else-if="selectedTramite.deportista?.club" class="block text-[11px] text-slate-500">
               Club: {{ selectedTramite.deportista.club.nombre }}
             </span>
           </div>
@@ -905,7 +1007,7 @@ onMounted(async () => {
       <TramiteEtapaWorkspace
         :tramite="selectedTramite"
         :is-deportista="isDeportista"
-        :solo-lectura="isSoloSeguimiento"
+        :solo-lectura="esSoloLecturaParaTramite(selectedTramite)"
         @updated="onTramiteUpdated"
         @back="viewMode = 'list'"
         @close="viewMode = 'list'"
@@ -932,10 +1034,26 @@ onMounted(async () => {
 
         <form @submit.prevent="crearTramite" class="mt-5 space-y-4">
 
+          <!-- Selector de quién solicita (para SEDEDE/Admin) o badge para Asociación -->
+          <div v-if="!isDeportista && !isAsociacion" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs">
+            <span class="font-bold text-slate-600">Solicitante:</span>
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+              <input v-model="form.tipo_solicitante" type="radio" value="deportista" @change="selectedEventoId = ''" />
+              <span>Deportista Individual</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer font-semibold">
+              <input v-model="form.tipo_solicitante" type="radio" value="asociacion" @change="selectedEventoId = ''" />
+              <span>🏛️ Asociación Departamental</span>
+            </label>
+          </div>
+          <div v-else-if="isAsociacion" class="rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs text-amber-900">
+            <strong>🏛️ Solicitud Institucional de Asociación:</strong> Estás registrando una solicitud a nombre de <strong>{{ activeAsociacionNombre }}</strong>. Pasará por las 17 etapas oficiales revisadas por el SEDEDE.
+          </div>
+
           <!-- Fila 1: Solicitante (si es admin) y Tipo de Solicitud -->
           <div class="grid gap-4 sm:grid-cols-2">
-            <!-- Si es deportista NO se muestra el selector de deportista, se auto-asigna -->
-            <div v-if="!isDeportista">
+            <!-- Si es deportista o asociación con su propia cuenta, se auto-asigna -->
+            <div v-if="!isDeportista && !isAsociacion && form.tipo_solicitante === 'deportista'">
               <label class="mb-1 block text-xs font-semibold text-slate-700">Deportista Solicitante *</label>
               <select v-model="form.deportista_id" class="input-field text-xs font-semibold" required :disabled="saving" @change="onDeportistaChange">
                 <option value="" disabled>Seleccione deportista...</option>
@@ -944,10 +1062,20 @@ onMounted(async () => {
                 </option>
               </select>
             </div>
+            <div v-else-if="!isDeportista && !isAsociacion && form.tipo_solicitante === 'asociacion'">
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Asociación Solicitante *</label>
+              <select v-model="form.asociacion_id" class="input-field text-xs font-semibold" required :disabled="saving" @change="selectedEventoId = ''">
+                <option value="" disabled>Seleccione asociación...</option>
+                <option v-for="a in asociaciones" :key="a.id" :value="a.id">
+                  {{ a.nombre }}
+                </option>
+              </select>
+            </div>
 
-            <div :class="isDeportista ? 'sm:col-span-2' : ''">
+            <div :class="(isDeportista || isAsociacion) ? 'sm:col-span-2' : ''">
               <label class="mb-1 block text-xs font-semibold text-slate-700">Tipo de Apoyo o Trámite *</label>
               <select v-model="form.tipo_solicitud" class="input-field text-xs font-semibold" required :disabled="saving">
+                <option value="Transporte">🚌 Transporte (Bus SEDEDE y Apoyo de Combustible para Selecciones)</option>
                 <option value="Apoyo Económico">Apoyo Económico (Pasajes, Viáticos, Inscripción)</option>
                 <option value="Material Deportivo / Equipamiento">Material Deportivo / Equipamiento (Mochilas, Indumentaria, Ropa)</option>
                 <option value="Premio por Logro">Premio por Logro Deportivo (Mérito y Reconocimiento)</option>
@@ -1099,8 +1227,49 @@ onMounted(async () => {
             ></textarea>
           </div>
 
-          <!-- Menor de edad checkbox y tutor -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+          <!-- Si solicita transporte, datos de ruta y combustible -->
+          <div v-if="form.tipo_solicitud === 'Transporte'" class="rounded-xl border border-amber-300 bg-amber-50/60 p-4 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-900">
+              🚌 Logística de Transporte (Bus SEDEDE y Combustible)
+            </h4>
+            <div class="grid gap-3 sm:grid-cols-2 text-xs">
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Selección / Delegación</label>
+                <input v-model="form.transporte.seleccion_nombre" type="text" placeholder="Ej. Selección Chuquisaca Mayores" class="input-field text-xs bg-white" />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Cantidad de Pasajeros</label>
+                <input v-model.number="form.transporte.cantidad_pasajeros" type="number" min="1" max="120" placeholder="Ej. 32" class="input-field text-xs bg-white" />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Ciudad / Origen</label>
+                <input v-model="form.transporte.origen" type="text" class="input-field text-xs bg-white" />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Destino *</label>
+                <input v-model="form.transporte.destino" type="text" placeholder="Ej. Cochabamba / Tarija" class="input-field text-xs bg-white" />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Fecha Salida</label>
+                <input v-model="form.transporte.fecha_salida" type="date" class="input-field text-xs bg-white" />
+              </div>
+              <div>
+                <label class="mb-1 block font-semibold text-slate-700">Fecha Retorno</label>
+                <input v-model="form.transporte.fecha_retorno" type="date" class="input-field text-xs bg-white" />
+              </div>
+              <div class="sm:col-span-2 flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 font-semibold text-slate-800">
+                  <input v-model="form.transporte.requiere_combustible" type="checkbox" class="rounded border-slate-300 text-brand-600" />
+                  <span>Solicita apoyo de combustible SEDEDE (Partida 34100)</span>
+                </label>
+                <input v-model="form.transporte.litros_estimados" type="number" min="0" step="0.01" placeholder="Litros estimados" class="input-field text-xs bg-white w-44" @keydown="bloquearTeclasNoImporte" />
+              </div>
+            </div>
+            <p v-if="fieldErrors.transporte_fecha" class="text-[11px] font-medium text-red-600">{{ fieldErrors.transporte_fecha }}</p>
+          </div>
+
+          <!-- Menor de edad checkbox y tutor (solo deportista individual) -->
+          <div v-if="form.tipo_solicitante === 'deportista'" class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
             <label class="flex items-center gap-2 text-xs font-bold text-slate-800">
               <input v-model="form.es_menor_edad" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" :disabled="menorDeducido" />
               <span>Es Menor de Edad (Requiere datos y C.I. del Tutor Legal)</span>
@@ -1199,6 +1368,14 @@ onMounted(async () => {
                   Especificación Técnica / Cotización de Indumentaria o Equipamiento
                 </label>
                 <input type="file" accept=".pdf,.png,.jpg,.jpeg" @change="onFileSelect('doc_material', $event)" class="text-[11px] text-blue-800 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-blue-200 file:text-blue-900 hover:file:bg-blue-300" />
+              </div>
+
+              <!-- Requisito Condicional: Plan de Ruta / Transporte -->
+              <div v-if="form.tipo_solicitud === 'Transporte'" class="bg-amber-50/80 p-2.5 rounded-lg border border-amber-300 sm:col-span-2">
+                <label class="block font-bold text-amber-900 text-[11px] mb-1">
+                  Plan de Ruta, Nómina de Delegación y Estimación de Combustible
+                </label>
+                <input type="file" accept=".pdf,.png,.jpg,.jpeg" @change="onFileSelect('doc_ruta_transporte', $event)" class="text-[11px] text-amber-800 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[10px] file:font-semibold file:bg-amber-200 file:text-amber-900 hover:file:bg-amber-300" />
               </div>
             </div>
           </div>

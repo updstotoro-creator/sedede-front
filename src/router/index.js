@@ -252,6 +252,13 @@ const routes = [
         component: () => import('../views/InscripcionEscuelasView.vue'),
         meta: { roles: ['admin', 'sedede', 'personal_sedede', 'entrenador'] },
       },
+      // Parque Automotor / Buses SEDEDE
+      {
+        path: 'buses',
+        name: 'dashboard-buses',
+        component: () => import('../views/BusesView.vue'),
+        meta: { roles: ['admin', 'sedede', 'personal_sedede', 'encargado_contable', 'coordinador_eventos', 'chofer'] },
+      },
       // Manuales de Usuario y Guías
       {
         path: 'manuales',
@@ -286,6 +293,8 @@ function getHomeRouteForRole(role) {
       return 'dashboard-mi-club'
     case 'entrenador':
       return 'dashboard-formacion-inscripciones'
+    case 'chofer':
+      return 'dashboard-buses'
     default:
       return 'dashboard'
   }

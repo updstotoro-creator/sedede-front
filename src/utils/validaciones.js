@@ -14,6 +14,7 @@ export const MONTO_MAXIMO_POR_TIPO = {
   'Apoyo Económico': 50000,
   'Premio por Logro': 50000,
   'Material Deportivo / Equipamiento': 50000,
+  'Transporte': 50000,
 }
 
 /** Importe en bolivianos: entero o con hasta dos decimales, sin exponente. */

@@ -48,6 +48,7 @@ const titles = {
   'dashboard-poa-seguimiento': 'Seguimiento y Avance Físico POA',
   'dashboard-poa-techos': 'Techos Presupuestarios POA',
   'dashboard-poa-bitacora': 'Bitácora de Metas POA',
+  'dashboard-buses': 'Buses, Bitácoras y Combustible SEDEDE',
   'dashboard-manuales': 'Manuales de Usuario y Guías del Sistema',
 }
 

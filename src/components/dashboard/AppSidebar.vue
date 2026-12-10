@@ -107,6 +107,7 @@ const groups = computed(() => {
           { to: '/dashboard/tarifario/calendario', label: 'Calendario' },
           { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
           { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
+          { to: '/dashboard/buses', label: 'Buses y Combustible' },
         ]
       },
     ]
@@ -130,12 +131,13 @@ const groups = computed(() => {
           { to: '/dashboard/tarifario/reservas', label: 'Reservas' },
           { to: '/dashboard/tarifario/tarifas', label: 'Tarifas' },
           { to: '/dashboard/calendario-anual', label: 'Calendario Anual' },
+          { to: '/dashboard/buses', label: 'Buses y Viajes' },
         ]
       },
     ]
   }
 
-  // 6. Rol Asociaciones Deportivas: Agrupación (Asociación -> Clubes -> Deportistas), Aprobación, Trámites (solo consulta), Calendario
+  // 6. Rol Asociaciones Deportivas: Agrupación (Asociación -> Clubes -> Deportistas), Aprobación, Trámites y Solicitudes, Calendario
   if (role === 'asociacion' || role === 'coordinador_asociacion') {
     const asocHome = auth.user?.asociacion_id
       ? `/dashboard/asociaciones/${auth.user.asociacion_id}`
@@ -160,7 +162,7 @@ const groups = computed(() => {
       {
         id: 'deportistas-tramites',
         links: [
-          { to: '/dashboard/tramites', label: 'Seguimiento de Trámites' },
+          { to: '/dashboard/tramites', label: 'Trámites y Solicitudes' },
           { to: '/dashboard/escenarios', label: 'Consulta de Escenarios' },
         ]
       },
@@ -203,6 +205,19 @@ const groups = computed(() => {
         links: [
           { to: '/dashboard/formacion/inscripciones', label: 'Escuelas Deportivas' },
           { to: '/dashboard/escenarios', label: 'Disponibilidad de Escenarios' },
+        ]
+      },
+    ]
+  }
+
+  // 8b. Rol Chofer SEDEDE: Solo Módulo de Buses, Bitácoras, Gastos y Mantenimientos
+  if (role === 'chofer') {
+    return [
+      {
+        id: 'buses-chofer',
+        standalone: true,
+        links: [
+          { to: '/dashboard/buses', label: 'Mis Viajes y Buses', exact: true },
         ]
       },
     ]
@@ -253,6 +268,7 @@ const groups = computed(() => {
         id: 'formacion-escuelas',
         links: [
           { to: '/dashboard/formacion/inscripciones', label: 'Escuelas Deportivas' },
+          { to: '/dashboard/buses', label: 'Buses y Transporte' },
         ]
       },
       {
@@ -331,6 +347,7 @@ const groups = computed(() => {
       id: 'formacion-escuelas',
       links: [
         { to: '/dashboard/formacion/inscripciones', label: 'Escuelas Deportivas' },
+        { to: '/dashboard/buses', label: 'Buses y Transporte' },
       ]
     },
     {

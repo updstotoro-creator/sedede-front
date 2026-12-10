@@ -1,8 +1,9 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { tramiteService } from '../../services/tramiteService'
+import { busService } from '../../services/busService'
 import { useAuthStore } from '../../stores/auth'
-import { siNo, formatoFecha, formatoFechaHora } from '../../utils/validaciones'
+import { siNo, formatoFecha, formatoFechaHora, bloquearTeclasNoImporte, hoyISO, soloFecha } from '../../utils/validaciones'
 import AlmacenMaterialesPanel from '../inventario/AlmacenMaterialesPanel.vue'
 
 const props = defineProps({
@@ -33,9 +34,22 @@ const userRole = computed(() => {
   }
 })
 
-// Asociaciones y clubes únicamente consultan el flujo y etapa del trámite sin botones de control
+// Para trámites propios (deportista o solicitud institucional de su asociación), el solicitante puede seguir todo el flujo y subsanar en Etapa 5.
+const esSolicitantePropio = computed(() => {
+  if (props.isDeportista || userRole.value === 'deportista') return true
+  if (['asociacion', 'coordinador_asociacion'].includes(userRole.value)) {
+    return props.tramite?.tipo_solicitante === 'asociacion'
+  }
+  return false
+})
+
+// Clubes (y asociaciones viendo trámites de deportistas individuales) solo consultan el flujo sin botones de control
 const esSoloSeguimiento = computed(() => {
-  return props.soloLectura || ['asociacion', 'coordinador_asociacion', 'club'].includes(userRole.value)
+  if (props.soloLectura || userRole.value === 'club') return true
+  if (['asociacion', 'coordinador_asociacion'].includes(userRole.value)) {
+    return props.tramite?.tipo_solicitante !== 'asociacion'
+  }
+  return false
 })
 
 // Solo personal oficial del SEDEDE y administradores tienen facultad de avanzar o dictaminar
@@ -280,7 +294,10 @@ const forms = reactive({
 function initFormsData() {
   const t = props.tramite
   const d = t.datos_etapas || {}
-  const deportistaNombre = t.deportista ? `${t.deportista.nombres} ${t.deportista.apellidos}` : 'Deportista Solicitante'
+  const deportistaNombre =
+    t.tipo_solicitante === 'asociacion'
+      ? (t.asociacion?.nombre || 'Asociación Departamental')
+      : (t.deportista ? `${t.deportista.nombres} ${t.deportista.apellidos}` : 'Solicitante')
   const eventoNombre = t.evento_nombre || 'Evento Deportivo'
   const montoSol = Number(t.monto_solicitado) || 0
   const montoAprob = Number(t.monto_aprobado) || montoSol
@@ -327,6 +344,9 @@ function initFormsData() {
   // Etapa 11
   forms.etapa11.preventivo_sigep = d.etapa_11?.preventivo_sigep || `PREV-SIGEP-2026-${String(t.id).padStart(5, '0')}`
   forms.etapa11.monto_certificado = d.etapa_11?.monto_certificado || montoAprob
+  if (t.tipo_solicitud === 'Transporte' && !d.etapa_11?.partida_presupuestaria) {
+    forms.etapa11.partida_presupuestaria = '34100 - Combustibles y Lubricantes'
+  }
   if (d.etapa_11) Object.assign(forms.etapa11, d.etapa_11)
 
   // Etapa 12
@@ -576,7 +596,7 @@ async function subirArchivoSubsanacion(event, reqId) {
 }
 
 const puedeEditarEtapa = computed(() => {
-  if (props.isDeportista || userRole.value === 'deportista') {
+  if (esSolicitantePropio.value) {
     return viewingEtapa.value === 5 && props.tramite.etapa_actual === 5
   }
   if (!esPersonalSedede.value) return false
@@ -589,12 +609,90 @@ const puedeDevolverEtapa = computed(() => {
 })
 
 const puedeAvanzarEtapa = computed(() => {
-  if (props.isDeportista || userRole.value === 'deportista') {
+  if (esSolicitantePropio.value) {
     return viewingEtapa.value === 5 && props.tramite.etapa_actual === 5
   }
   if (!esPersonalSedede.value) return false
   return viewingEtapa.value === props.tramite.etapa_actual && viewingEtapa.value !== 5
 })
+
+// ---------- ASIGNACIÓN DIRECTA DE BUS / COMBUSTIBLE EN TRÁMITE DE TRANSPORTE ----------
+const showAsignarBusModal = ref(false)
+const busesDisponibles = ref([])
+const choferesDisponibles = ref([])
+const asignandoBus = ref(false)
+const asignarBusError = ref('')
+const asignarBusForm = reactive({
+  bus_id: '',
+  chofer_id: '',
+  seleccion_nombre: '',
+  fecha_salida: '',
+  fecha_retorno: '',
+  origen: 'Sucre',
+  destino: '',
+  cantidad_pasajeros: '',
+  combustible_apoyado_bs: '',
+  combustible_litros: '',
+  observaciones: '',
+})
+
+async function abrirAsignarBusModal() {
+  asignarBusError.value = ''
+  try {
+    const [bList, cList] = await Promise.all([busService.listBuses(), busService.listChoferes()])
+    busesDisponibles.value = bList
+    choferesDisponibles.value = cList
+    const primerBus = bList.find((b) => b.activo && b.estado !== 'Fuera de Servicio') || bList[0]
+    const dt = props.tramite?.datos_transporte || {}
+    Object.assign(asignarBusForm, {
+      bus_id: primerBus?.id || '',
+      chofer_id: primerBus?.chofer_predeterminado_id || cList[0]?.id || '',
+      seleccion_nombre: dt.seleccion_nombre || `${props.tramite?.asociacion?.nombre || 'Selección'} — ${props.tramite?.evento_nombre || ''}`,
+      fecha_salida: dt.fecha_salida || soloFecha(props.tramite?.fecha_evento) || hoyISO(),
+      fecha_retorno: dt.fecha_retorno || soloFecha(props.tramite?.fecha_evento) || hoyISO(),
+      origen: dt.origen || 'Sucre',
+      destino: dt.destino || '',
+      cantidad_pasajeros: dt.cantidad_pasajeros || '',
+      combustible_apoyado_bs: props.tramite?.monto_aprobado ?? props.tramite?.monto_solicitado ?? 0,
+      combustible_litros: dt.litros_estimados || '',
+      observaciones: `Asignación desde expediente ${props.tramite?.codigo_tramite}`,
+    })
+    showAsignarBusModal.value = true
+  } catch (e) {
+    asignarBusError.value = e.response?.data?.error || 'No se pudieron cargar los buses y choferes.'
+  }
+}
+
+function onBusModalChange() {
+  const b = busesDisponibles.value.find((item) => Number(item.id) === Number(asignarBusForm.bus_id))
+  if (b?.chofer_predeterminado_id) {
+    asignarBusForm.chofer_id = b.chofer_predeterminado_id
+  }
+}
+
+async function confirmarAsignacionBus() {
+  asignandoBus.value = true
+  asignarBusError.value = ''
+  try {
+    await busService.createBitacora({
+      ...asignarBusForm,
+      bus_id: Number(asignarBusForm.bus_id),
+      chofer_id: Number(asignarBusForm.chofer_id),
+      tramite_id: props.tramite.id,
+      asociacion_id: props.tramite.asociacion_id || null,
+      cantidad_pasajeros: asignarBusForm.cantidad_pasajeros ? Number(asignarBusForm.cantidad_pasajeros) : null,
+      combustible_apoyado_bs: Number(asignarBusForm.combustible_apoyado_bs || 0),
+      combustible_litros: asignarBusForm.combustible_litros ? Number(asignarBusForm.combustible_litros) : null,
+    })
+    showAsignarBusModal.value = false
+    emit('updated')
+  } catch (e) {
+    const errors = e.response?.data?.errors
+    asignarBusError.value = (errors ? Object.values(errors).flat()[0] : null) || e.response?.data?.error || 'Error al asignar bus y combustible.'
+  } finally {
+    asignandoBus.value = false
+  }
+}
 
 const generandoPdf = ref(false)
 
@@ -966,6 +1064,66 @@ function getResumenEtapa(num) {
       </div>
     </div>
 
+    <!-- BLOQUE DE TRANSPORTE / BUS SEDEDE EN TIEMPO REAL -->
+    <div v-if="tramite.tipo_solicitud === 'Transporte'" class="rounded-2xl border border-amber-300 bg-amber-50/50 p-4 shadow-sm text-xs space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="rounded bg-amber-200 px-2 py-0.5 text-[10px] font-extrabold text-amber-950">🚌 Solicitud de Transporte y Combustible</span>
+          <h4 class="text-sm font-display font-bold text-slate-900 mt-1">
+            {{ tramite.bitacora_bus ? 'Bus SEDEDE y Chofer Asignados (En Vivo)' : 'Logística de Transporte Solicitada' }}
+          </h4>
+        </div>
+        <button
+          v-if="esPersonalSedede && (!tramite.bitacora_bus || tramite.bitacora_bus.estado === 'Cancelado') && tramite.etapa_actual >= 10"
+          type="button"
+          class="btn-primary text-xs font-bold py-1.5 px-3"
+          @click="abrirAsignarBusModal"
+        >
+          🚌 Asignar Bus y Combustible (Partida 34100)
+        </button>
+      </div>
+
+      <div v-if="tramite.bitacora_bus" class="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-emerald-300 bg-white p-3">
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Bitácora / Estado</span>
+          <strong class="font-mono text-brand-700">{{ tramite.bitacora_bus.codigo_bitacora }}</strong>
+          <span class="ml-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">{{ tramite.bitacora_bus.estado }}</span>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Bus Propio SEDEDE</span>
+          <strong class="text-slate-900">{{ tramite.bitacora_bus.bus?.codigo_interno }} ({{ tramite.bitacora_bus.bus?.placa }})</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Chofer Asignado</span>
+          <strong class="text-slate-900">{{ tramite.bitacora_bus.chofer?.name }}</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Combustible / Fechas</span>
+          <strong class="font-mono text-emerald-700">Bs {{ Number(tramite.bitacora_bus.combustible_apoyado_bs || 0).toLocaleString('es-BO', { minimumFractionDigits: 2 }) }}</strong>
+          <span class="block text-[10px] text-slate-500">{{ formatoFecha(tramite.bitacora_bus.fecha_salida) }} al {{ formatoFecha(tramite.bitacora_bus.fecha_retorno) }}</span>
+        </div>
+      </div>
+
+      <div v-else class="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-amber-200 bg-white p-3">
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Trayecto Solicitado</span>
+          <strong class="text-slate-800">{{ tramite.datos_transporte?.origen || 'Sucre' }} → {{ tramite.datos_transporte?.destino || 'Por definir' }}</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Fechas de Viaje</span>
+          <strong class="text-slate-800">{{ tramite.datos_transporte?.fecha_salida ? `${formatoFecha(tramite.datos_transporte.fecha_salida)} al ${formatoFecha(tramite.datos_transporte.fecha_retorno)}` : formatoFecha(tramite.fecha_evento) }}</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Delegación / Pasajeros</span>
+          <strong class="text-slate-800">{{ tramite.datos_transporte?.cantidad_pasajeros || '—' }} personas</strong>
+        </div>
+        <div>
+          <span class="text-[10px] text-slate-400 font-semibold block">Estado Asignación</span>
+          <span class="font-semibold text-amber-800">{{ tramite.etapa_actual >= 10 ? 'Aprobado — Listo para asignar bus SEDEDE' : 'En revisión (requiere Etapa 10+)' }}</span>
+        </div>
+      </div>
+    </div>
+
     <!-- VISTA ETAPA 1: REGISTRO SOLICITUD (DEPORTISTA) -->
     <div v-else-if="viewingEtapa === 1" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -979,9 +1137,13 @@ function getResumenEtapa(num) {
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
         <div>
-          <span class="text-slate-400 block font-medium">Deportista:</span>
-          <strong class="text-slate-800 text-sm">{{ tramite.deportista?.nombres }} {{ tramite.deportista?.apellidos }}</strong>
-          <span class="block text-[11px] text-slate-500">CI: {{ tramite.deportista?.ci }}</span>
+          <span class="text-slate-400 block font-medium">{{ tramite.tipo_solicitante === 'asociacion' ? 'Asociación Solicitante:' : 'Deportista:' }}</span>
+          <strong class="text-slate-800 text-sm">
+            {{ tramite.tipo_solicitante === 'asociacion' ? (tramite.asociacion?.nombre || 'Asociación Departamental') : `${tramite.deportista?.nombres || ''} ${tramite.deportista?.apellidos || ''}` }}
+          </strong>
+          <span class="block text-[11px] text-slate-500">
+            {{ tramite.tipo_solicitante === 'asociacion' ? (tramite.asociacion?.deporte || 'Institucional') : `CI: ${tramite.deportista?.ci || '—'}` }}
+          </span>
         </div>
         <div>
           <span class="text-slate-400 block font-medium">Evento Oficial Aprobado:</span>
@@ -1191,17 +1353,17 @@ function getResumenEtapa(num) {
       <div class="flex items-center justify-between border-b border-amber-200 pb-3">
         <div>
           <span class="rounded bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-            {{ isDeportista ? 'Etapa 5 · Portal del Atleta' : 'Etapa 5 · Subsanación Atleta' }}
+            {{ esSolicitantePropio ? 'Etapa 5 · Portal del Solicitante' : 'Etapa 5 · Subsanación Solicitante' }}
           </span>
           <h4 class="text-base font-display font-bold text-amber-950 mt-1">
-            {{ isDeportista ? 'Subsanación de Documentación Observada (Plazo: 48 horas)' : 'En Espera de Subsanación por el Deportista (Plazo: 48 horas)' }}
+            {{ esSolicitantePropio ? 'Subsanación de Documentación Observada (Plazo: 48 horas)' : 'En Espera de Subsanación por el Solicitante (Plazo: 48 horas)' }}
           </h4>
           <p class="text-xs text-amber-800">
-            {{ isDeportista ? 'El deportista o tutor debe corregir o re-adjuntar los requisitos observados por la Comisión Técnica.' : 'El deportista debe subsanar desde su portal los requisitos observados para reingresar a Revisión Técnica.' }}
+            {{ esSolicitantePropio ? 'Corrija o re-adjunte los requisitos observados por la Comisión Técnica.' : 'El solicitante debe subsanar los requisitos observados para reingresar a Revisión Técnica.' }}
           </p>
         </div>
         <span class="rounded-full bg-amber-200 text-amber-900 px-3 py-1 text-xs font-bold">
-          {{ isDeportista ? '⚠️ Acción Requerida' : '⏳ Esperando Atleta' }}
+          {{ esSolicitantePropio ? '⚠️ Acción Requerida' : '⏳ Esperando Solicitante' }}
         </span>
       </div>
 
@@ -1217,7 +1379,7 @@ function getResumenEtapa(num) {
               <p class="font-bold text-xs text-amber-900">{{ req.requisito_nombre }}</p>
               <p class="text-[11px] text-amber-800 italic mt-0.5">Motivo: "{{ req.observacion || 'Documento no visible o incompleto' }}"</p>
             </div>
-            <label v-if="isDeportista" class="btn-primary bg-amber-700 hover:bg-amber-800 text-[11px] py-1 px-3 cursor-pointer shrink-0">
+            <label v-if="esSolicitantePropio" class="btn-primary bg-amber-700 hover:bg-amber-800 text-[11px] py-1 px-3 cursor-pointer shrink-0">
               <span>📎 Subir Corrección</span>
               <input type="file" accept=".pdf,.png,.jpg,.jpeg" class="hidden" @change="subirArchivoSubsanacion($event, req.id)" />
             </label>
@@ -1228,16 +1390,16 @@ function getResumenEtapa(num) {
         </div>
       </div>
 
-      <div v-if="isDeportista">
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Descargo / Aclaración del Deportista</label>
+      <div v-if="esSolicitantePropio">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">Descargo / Aclaración del Solicitante</label>
         <textarea v-model="forms.etapa5.observaciones_deportista" rows="2" class="input-field text-xs bg-white" placeholder="Explique las correcciones realizadas o documentación actualizada adjunta..."></textarea>
       </div>
       <div v-else class="rounded-xl border border-amber-200 bg-amber-100/60 p-3 text-xs text-amber-900 font-medium">
-        ℹ️ Esta etapa le corresponde exclusivamente al deportista. Cuando suba sus correcciones, el expediente avanzará automáticamente a la <strong>Etapa 4 (Revisión Técnica)</strong> de su bandeja.
+        ℹ️ Esta etapa le corresponde exclusivamente al solicitante. Cuando suba sus correcciones, el expediente avanzará automáticamente a la <strong>Etapa 4 (Revisión Técnica)</strong> de su bandeja.
       </div>
 
-      <div v-if="isDeportista" class="flex items-center justify-end gap-3 pt-3 border-t border-amber-200">
-        <button type="button" class="btn-primary bg-amber-700 hover:bg-amber-800 text-xs font-bold" :disabled="isSaving" @click="completarEtapa(5, { etapaDestino: 4, unidadDestino: 'Coordinación Deportiva', accion: 'Subsanación Presentada por el Deportista' })">
+      <div v-if="esSolicitantePropio" class="flex items-center justify-end gap-3 pt-3 border-t border-amber-200">
+        <button type="button" class="btn-primary bg-amber-700 hover:bg-amber-800 text-xs font-bold" :disabled="isSaving" @click="completarEtapa(5, { etapaDestino: 4, unidadDestino: 'Coordinación Deportiva', accion: 'Subsanación Presentada por el Solicitante' })">
           ✓ Enviar Subsanación a Nueva Revisión Técnica (Paso 4) →
         </button>
       </div>
@@ -2085,6 +2247,65 @@ function getResumenEtapa(num) {
           <span v-else-if="viewingEtapa === 4 && forms.etapa4.decision_tecnica === 'Observar'">⚠️ Derivar a Subsanación (Paso 5) →</span>
           <span v-else>➔ Siguiente Etapa (Paso {{ viewingEtapa + 1 }})</span>
         </button>
+      </div>
+    </div>
+
+    <!-- MODAL DE ASIGNACIÓN DE BUS Y COMBUSTIBLE -->
+    <div v-if="showAsignarBusModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
+      <div class="w-full max-w-xl rounded-2xl bg-surface p-6 shadow-2xl space-y-4 border border-stone-200">
+        <div class="flex items-center justify-between border-b border-stone-200 pb-3">
+          <h3 class="font-display text-base font-bold text-ink">Asignar Bus SEDEDE, Chofer y Combustible</h3>
+          <button type="button" class="text-slate-500 hover:text-ink" @click="showAsignarBusModal = false">✕</button>
+        </div>
+        <form class="space-y-3" @submit.prevent="confirmarAsignacionBus">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Bus SEDEDE *</label>
+              <select v-model="asignarBusForm.bus_id" required class="input-field text-xs" @change="onBusModalChange">
+                <option value="" disabled>Seleccione bus...</option>
+                <option v-for="b in busesDisponibles" :key="b.id" :value="b.id">{{ b.codigo_interno }} ({{ b.placa }})</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Chofer *</label>
+              <select v-model="asignarBusForm.chofer_id" required class="input-field text-xs">
+                <option value="" disabled>Seleccione chofer...</option>
+                <option v-for="c in choferesDisponibles" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Fecha Salida *</label>
+              <input v-model="asignarBusForm.fecha_salida" type="date" required class="input-field text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Fecha Retorno *</label>
+              <input v-model="asignarBusForm.fecha_retorno" type="date" required class="input-field text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Origen *</label>
+              <input v-model="asignarBusForm.origen" type="text" required class="input-field text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Destino *</label>
+              <input v-model="asignarBusForm.destino" type="text" required class="input-field text-xs" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Combustible Apoyado (Bs · Partida 34100)</label>
+              <input v-model="asignarBusForm.combustible_apoyado_bs" type="number" min="0" step="0.01" class="input-field text-xs font-mono" @keydown="bloquearTeclasNoImporte" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-700">Litros Estimados</label>
+              <input v-model="asignarBusForm.combustible_litros" type="number" min="0" step="0.01" class="input-field text-xs font-mono" @keydown="bloquearTeclasNoImporte" />
+            </div>
+          </div>
+          <p v-if="asignarBusError" class="rounded bg-red-50 p-2 text-xs font-semibold text-red-700">{{ asignarBusError }}</p>
+          <div class="flex justify-end gap-2 pt-3 border-t border-stone-200">
+            <button type="button" class="btn-secondary text-xs" @click="showAsignarBusModal = false">Cancelar</button>
+            <button type="submit" class="btn-primary text-xs font-bold" :disabled="asignandoBus">
+              {{ asignandoBus ? 'Asignando...' : 'Confirmar Asignación y Descontar Presupuesto' }}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
