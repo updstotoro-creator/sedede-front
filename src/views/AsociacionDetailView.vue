@@ -62,7 +62,29 @@ const lotesDotacionItem = computed(() =>
 )
 const status = ref('loading')
 const errorMessage = ref('')
-const activeTab = ref('clubes') // 'clubes', 'deportistas', 'tramites', 'dotaciones'
+const activeTab = ref('clubes') // 'clubes', 'directivos', 'municipales', 'deportistas', 'tramites', 'dotaciones'
+
+// Directivos (RF1 exige al menos uno activo para aprobar la asociación)
+const directivos = ref([])
+const directivoError = ref('')
+const savingDirectivo = ref(false)
+const directivoForm = reactive({
+  nombre: '',
+  cargo: '',
+  ci: '',
+  fecha_inicio: '',
+  fecha_fin: '',
+  telefono: '',
+  correo: '',
+})
+const directivosActivos = computed(() => directivos.value.filter(d => d.activo).length)
+
+// Integración de asociaciones municipales (sólo departamentales)
+const requisitos = ref(null)
+const municipalesCandidatas = ref([])
+const selectedMunicipalId = ref('')
+const integrandoMunicipal = ref(false)
+const integracionError = ref('')
 
 // Filtros para Clubes
 const searchClub = ref('')
@@ -164,6 +186,8 @@ async function loadData() {
     cargarDeportistas()
     cargarTramites()
     cargarDotaciones()
+    cargarIntegracion()
+    cargarDirectivos()
 
     status.value = 'idle'
   } catch (error) {
@@ -228,6 +252,106 @@ async function submitDotacionForm() {
     dotacionError.value = mensajeDeError(err, 'No se pudo registrar la dotación de almacén')
   } finally {
     savingDotacion.value = false
+  }
+}
+
+async function cargarDirectivos() {
+  try {
+    directivos.value = await asociacionService.listDirectivos(asociacionId)
+  } catch (e) {
+    console.error('Error cargando directivos:', e)
+  }
+}
+
+function mensajeError(e, porDefecto) {
+  const errores = e.response?.data?.errors
+  return (errores && Object.values(errores)[0]?.[0]) || e.response?.data?.error || porDefecto
+}
+
+async function guardarDirectivo() {
+  savingDirectivo.value = true
+  directivoError.value = ''
+  try {
+    // Los opcionales vacíos van como null para que el backend no los valide.
+    const payload = Object.fromEntries(
+      Object.entries(directivoForm).map(([k, v]) => [k, v === '' ? null : v])
+    )
+    await asociacionService.createDirectivo(asociacionId, payload)
+    Object.keys(directivoForm).forEach(k => { directivoForm[k] = '' })
+    await cargarDirectivos()
+  } catch (e) {
+    directivoError.value = mensajeError(e, 'No se pudo registrar el directivo.')
+  } finally {
+    savingDirectivo.value = false
+  }
+}
+
+async function cambiarEstadoDirectivo(directivo) {
+  if (directivo.activo && !window.confirm(`¿Deshabilitar a "${directivo.nombre}"? Se cierra su mandato y el registro se conserva por auditoría.`)) return
+  directivoError.value = ''
+  try {
+    if (directivo.activo) {
+      await asociacionService.deshabilitarDirectivo(asociacionId, directivo.id)
+    } else {
+      await asociacionService.habilitarDirectivo(asociacionId, directivo.id)
+    }
+    await cargarDirectivos()
+  } catch (e) {
+    directivoError.value = mensajeError(e, 'No se pudo cambiar el estado del directivo.')
+  }
+}
+
+async function cargarIntegracion() {
+  if (asociacion.value?.nivel !== 'Departamental') return
+  try {
+    const puedeEditar = auth.can('asociaciones.editar')
+    const [req, municipales] = await Promise.all([
+      asociacionService.getRequisitos(asociacionId),
+      puedeEditar ? asociacionService.list({ nivel: 'Municipal' }) : Promise.resolve([]),
+    ])
+    requisitos.value = req
+    if (!puedeEditar) {
+      municipalesCandidatas.value = []
+      return
+    }
+    const integradas = new Set((req.municipales || []).map(m => m.id))
+    const disciplinasDep = asociacion.value.disciplinas || []
+    // Sólo se ofrecen municipales activas, no integradas y de la misma disciplina.
+    municipalesCandidatas.value = municipales.filter(m =>
+      m.activo !== false &&
+      !integradas.has(m.id) &&
+      (m.disciplinas || []).some(d => disciplinasDep.includes(d))
+    )
+  } catch (e) {
+    console.error('Error cargando integración municipal:', e)
+  }
+}
+
+async function desintegrarMunicipal(municipal) {
+  if (!window.confirm(`¿Deshabilitar a "${municipal.nombre}" en la base social departamental? El registro se conserva por auditoría.`)) return
+  integracionError.value = ''
+  try {
+    await asociacionService.desintegrarMunicipal(asociacionId, municipal.id)
+    await cargarIntegracion()
+  } catch (e) {
+    const errores = e.response?.data?.errors?.asociacion_municipal_id
+    integracionError.value = errores?.[0] || e.response?.data?.message || 'No se pudo deshabilitar la asociación municipal.'
+  }
+}
+
+async function integrarMunicipal() {
+  if (!selectedMunicipalId.value) return
+  integrandoMunicipal.value = true
+  integracionError.value = ''
+  try {
+    await asociacionService.integrarMunicipal(asociacionId, Number(selectedMunicipalId.value))
+    selectedMunicipalId.value = ''
+    await cargarIntegracion()
+  } catch (e) {
+    const errores = e.response?.data?.errors?.asociacion_municipal_id
+    integracionError.value = errores?.[0] || e.response?.data?.message || 'No se pudo integrar la asociación municipal.'
+  } finally {
+    integrandoMunicipal.value = false
   }
 }
 
@@ -515,6 +639,22 @@ onMounted(() => {
             🏢 Clubes Registrados ({{ clubes.length }})
           </button>
           <button
+            v-if="auth.can('asociaciones.ver_miembros')"
+            class="pb-3 text-sm font-bold transition border-b-2"
+            :class="activeTab === 'directivos' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            @click="activeTab = 'directivos'"
+          >
+            👥 Directivos ({{ directivosActivos }})
+          </button>
+          <button
+            v-if="asociacion.nivel === 'Departamental'"
+            class="pb-3 text-sm font-bold transition border-b-2"
+            :class="activeTab === 'municipales' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
+            @click="activeTab = 'municipales'"
+          >
+            🏛️ Municipales Integradas ({{ requisitos?.municipales?.length ?? 0 }})
+          </button>
+          <button
             class="pb-3 text-sm font-bold transition border-b-2 flex items-center gap-1.5"
             :class="activeTab === 'deportistas' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800'"
             @click="activeTab = 'deportistas'"
@@ -543,6 +683,148 @@ onMounted(() => {
           </button>
         </nav>
       </div>
+
+      <!-- PESTAÑA: DIRECTIVOS -->
+      <section v-if="activeTab === 'directivos'" class="space-y-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-sm font-bold text-ink">Directivos</h2>
+            <p class="text-xs text-slate-500">Se requiere al menos un directivo activo para aprobar la asociación.</p>
+          </div>
+
+          <ul v-if="directivos.length" class="divide-y divide-slate-100 text-sm">
+            <li v-for="d in directivos" :key="d.id" class="py-2 flex flex-wrap items-center justify-between gap-3">
+              <span>
+                <strong>{{ d.nombre }}</strong>
+                <span class="text-xs text-slate-400"> · {{ d.cargo }} · C.I. {{ d.ci }}</span>
+                <span class="block text-[11px] text-slate-400">
+                  Desde {{ d.fecha_inicio?.slice(0, 10) }}<template v-if="d.fecha_fin"> hasta {{ d.fecha_fin.slice(0, 10) }}</template>
+                </span>
+              </span>
+              <span class="flex items-center gap-2 text-xs">
+                <span class="rounded px-2 py-0.5 font-bold"
+                  :class="d.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                  {{ d.activo ? 'Activo' : 'Deshabilitado' }}
+                </span>
+                <button
+                  v-if="auth.can('asociaciones.registrar_directivos')"
+                  class="text-amber-700 hover:underline font-bold"
+                  @click="cambiarEstadoDirectivo(d)"
+                >
+                  {{ d.activo ? 'Deshabilitar' : 'Habilitar' }}
+                </button>
+              </span>
+            </li>
+          </ul>
+          <p v-else class="text-xs text-slate-400 italic">Todavía no hay directivos registrados.</p>
+          <p v-if="directivoError" role="alert" class="text-xs text-red-600">{{ directivoError }}</p>
+        </div>
+
+        <form
+          v-if="auth.can('asociaciones.registrar_directivos')"
+          class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3"
+          @submit.prevent="guardarDirectivo"
+        >
+          <h2 class="text-sm font-bold text-ink">Registrar directivo</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="text-xs font-semibold text-slate-600">Nombre completo *
+              <input v-model="directivoForm.nombre" type="text" class="input-field mt-1" maxlength="100" required />
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Cargo *
+              <input v-model="directivoForm.cargo" type="text" class="input-field mt-1" maxlength="100" placeholder="Ej. Presidente" required />
+            </label>
+            <label class="text-xs font-semibold text-slate-600">C.I. *
+              <input v-model="directivoForm.ci" type="text" class="input-field mt-1" maxlength="20" required />
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Teléfono
+              <input v-model="directivoForm.telefono" type="text" class="input-field mt-1" maxlength="20" />
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Inicio del mandato *
+              <input v-model="directivoForm.fecha_inicio" type="date" class="input-field mt-1" required />
+            </label>
+            <label class="text-xs font-semibold text-slate-600">Fin del mandato
+              <input v-model="directivoForm.fecha_fin" type="date" class="input-field mt-1" :min="directivoForm.fecha_inicio" />
+            </label>
+            <label class="text-xs font-semibold text-slate-600 sm:col-span-2">Correo
+              <input v-model="directivoForm.correo" type="email" class="input-field mt-1" maxlength="100" />
+            </label>
+          </div>
+          <button type="submit" class="btn-primary" :disabled="savingDirectivo">
+            {{ savingDirectivo ? 'Guardando…' : 'Registrar directivo' }}
+          </button>
+        </form>
+      </section>
+
+      <!-- PESTAÑA: MUNICIPALES INTEGRADAS (sólo departamentales, Ley 339/2017 art. 15.II) -->
+      <section v-if="activeTab === 'municipales' && asociacion.nivel === 'Departamental'" class="space-y-4">
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-ink">Base social departamental</h2>
+              <p class="text-xs text-slate-500">
+                Se requieren al menos <strong>{{ requisitos?.municipales_requeridas ?? 2 }}</strong> asociaciones municipales
+                vigentes de la misma disciplina.
+              </p>
+            </div>
+            <span
+              v-if="requisitos"
+              class="rounded-md px-2.5 py-1 text-xs font-bold border"
+              :class="requisitos.municipales_activas >= requisitos.municipales_requeridas
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : 'bg-amber-50 text-amber-700 border-amber-200'"
+            >
+              {{ requisitos.municipales_activas }} de {{ requisitos.municipales_requeridas }} cumplen
+            </span>
+          </div>
+
+          <ul v-if="requisitos?.municipales?.length" class="divide-y divide-slate-100 text-sm">
+            <li v-for="m in requisitos.municipales" :key="m.id" class="py-2 flex items-center justify-between gap-3">
+              <span>
+                <strong>{{ m.nombre }}</strong>
+                <span v-if="m.sigla" class="text-xs text-slate-400"> · {{ m.sigla }}</span>
+              </span>
+              <span class="flex items-center gap-2 text-xs">
+                <span class="rounded px-2 py-0.5 font-bold"
+                  :class="m.estado_legal === 'Vigente' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'">
+                  {{ m.estado_legal }}
+                </span>
+                <span v-if="!m.cuenta" class="text-amber-700">no cuenta</span>
+                <button
+                  v-if="auth.can('asociaciones.editar')"
+                  class="text-amber-700 hover:underline font-bold"
+                  @click="desintegrarMunicipal(m)"
+                >Deshabilitar</button>
+              </span>
+            </li>
+          </ul>
+          <p v-else class="text-xs text-slate-400 italic">Todavía no hay asociaciones municipales integradas.</p>
+        </div>
+
+        <div v-if="auth.can('asociaciones.editar')" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-ink">Integrar asociación municipal</h2>
+          <div class="flex flex-wrap items-center gap-3">
+            <select v-model="selectedMunicipalId" class="input min-w-[260px]" :disabled="!municipalesCandidatas.length">
+              <option value="">
+                {{ municipalesCandidatas.length ? 'Seleccione una municipal' : 'No hay municipales disponibles' }}
+              </option>
+              <option v-for="m in municipalesCandidatas" :key="m.id" :value="m.id">
+                {{ m.nombre }}{{ m.sigla ? ' (' + m.sigla + ')' : '' }}
+              </option>
+            </select>
+            <button
+              class="btn-primary"
+              :disabled="!selectedMunicipalId || integrandoMunicipal"
+              @click="integrarMunicipal"
+            >
+              {{ integrandoMunicipal ? 'Integrando…' : 'Integrar' }}
+            </button>
+          </div>
+          <p v-if="integracionError" role="alert" class="text-xs text-red-600">{{ integracionError }}</p>
+          <p class="text-[11px] text-slate-400">
+            Sólo aparecen asociaciones municipales de la misma disciplina que aún no están integradas.
+          </p>
+        </div>
+      </section>
 
       <!-- PESTAÑA 1: CLUBES REGISTRADOS -->
       <section v-if="activeTab === 'clubes'" class="space-y-4">
